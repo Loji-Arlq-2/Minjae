@@ -153,7 +153,7 @@ console.log('✅ Fichiers d\'events générés');
 const modDir   = path.join(__dirname, 'commands/moderation');
 const adminDir = path.join(__dirname, 'commands/admin');
 
-const modCmds   = ['warn', 'mute', 'unmute', 'kick', 'ban', 'unban', 'infractions', 'purge'];
+const modCmds   = ['warn', 'mute', 'unmute', 'kick', 'ban', 'unban', 'infractions', 'purge', 'unwarn'];
 const adminCmds = ['ticketPanel', 'ticketConfig', 'ticketList', 'captchaConfig', 'logsConfig', 'serverinfo', 'userinfo'];
 const adminFiles= ['ticket-panel', 'ticket-config', 'ticket-list', 'captcha-config', 'logs-config', 'serverinfo', 'userinfo'];
 
