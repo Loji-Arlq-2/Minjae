@@ -13,7 +13,8 @@ const ticketPanel = {
     .addStringOption(o => o.setName('description').setDescription('Description').setRequired(true))
     .addStringOption(o => o.setName('types').setDescription('Types séparés par | ex: Support|Partenariat|Bug').setRequired(true))
     .addStringOption(o => o.setName('emojis').setDescription('Emojis pour chaque type séparés par | ex: 🛠️|🤝|🐛'))
-    .addStringOption(o => o.setName('couleur').setDescription('Couleur hex ex: #5865F2')),
+    .addStringOption(o => o.setName('couleur').setDescription('Couleur hex ex: #5865F2'))
+    .addStringOption(o => o.setName('gif').setDescription('URL d\'un GIF à afficher dans le panel')),
 
   async execute(interaction) {
     await interaction.deferReply({ ephemeral: true });
@@ -26,6 +27,7 @@ const ticketPanel = {
     const typesRaw = interaction.options.getString('types').split('|').map(t => t.trim());
     const emojis   = (interaction.options.getString('emojis') || '').split('|').map(e => e.trim());
     const color    = interaction.options.getString('couleur') || '#5865F2';
+    const gif      = interaction.options.getString('gif');
 
     const panelId = Math.random().toString(36).slice(2, 10);
     const types   = typesRaw.map((label, i) => ({
@@ -36,7 +38,7 @@ const ticketPanel = {
       staffRoles:  [],
     }));
 
-    const panelData = { panelId, channelId: interaction.channelId, title: titre, description: desc, color, types };
+    const panelData = { panelId, channelId: interaction.channelId, title: titre, description: desc, color, gif, types };
     const msgId     = await createTicketPanel(interaction.channel, panelData, config);
     panelData.messageId = msgId;
 

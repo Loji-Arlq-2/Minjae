@@ -21,6 +21,8 @@ async function createTicketPanel(channel, panelData, guildConfig) {
     .setDescription(panelData.description || 'Clique sur le bouton ci-dessous pour ouvrir un ticket.')
     .setFooter({ text: 'Système de tickets avancé' });
 
+if (panelData.gif) embed.setImage(panelData.gif);
+
   let component;
 
   if (panelData.types && panelData.types.length > 1) {

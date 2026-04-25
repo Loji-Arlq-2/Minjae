@@ -248,4 +248,39 @@ const purge = {
   },
 };
 
-module.exports = { warn, mute, unmute, kick, ban, unban, infractions, purge };
+const unwarn = {
+  data: new SlashCommandBuilder()
+    .setName('unwarn')
+    .setDescription('Supprimer un avertissement d\'un membre')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .addUserOption(o => o.setName('membre').setDescription('Membre').setRequired(true))
+    .addIntegerOption(o => o.setName('cas').setDescription('Numéro du cas à supprimer').setRequired(true)),
+
+  async execute(interaction) {
+    const user   = interaction.options.getUser('membre');
+    const caseId = interaction.options.getInteger('cas');
+
+    await interaction.deferReply();
+
+    const infraction = await Infraction.findOneAndUpdate(
+      { guildId: interaction.guildId, userId: user.id, caseId, type: 'warn' },
+      { active: false },
+      { new: true }
+    );
+
+    if (!infraction) {
+      return interaction.editReply({ content: `❌ Aucun avertissement avec le cas **#${caseId}** trouvé pour ${user.tag}.` });
+    }
+
+    await interaction.editReply({ embeds: [
+      new EmbedBuilder().setColor(0x57F287)
+        .setTitle('✅ Avertissement supprimé')
+        .addFields(
+          { name: 'Membre', value: `${user.tag}`, inline: true },
+          { name: 'Cas',    value: `#${caseId}`, inline: true },
+        ).setTimestamp()
+    ]});
+  },
+};
+
+module.exports = { warn, mute, unmute, kick, ban, unban, infractions, purge, unwarn };
