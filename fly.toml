@@ -1,5 +1,0 @@
-app = "minjae-bot"
-primary_region = "cdg"
-
-[processes]
-  app = "node index.js"
