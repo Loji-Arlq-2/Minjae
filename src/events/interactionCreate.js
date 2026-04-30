@@ -175,7 +175,7 @@ module.exports = {
         return interaction.editReply({ content: '✅ Ticket fermé.' });
       }
     }
-  }
+  }}
   // ── Boutons Anti-Spam ──
     if (interaction.isButton() && interaction.customId.startsWith('automod:')) {
       const [, action, value] = interaction.customId.split(':');
@@ -277,4 +277,3 @@ module.exports = {
       });
       return;
     }
-};
