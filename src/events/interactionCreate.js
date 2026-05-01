@@ -1,6 +1,7 @@
 const {
   EmbedBuilder, ModalBuilder, TextInputBuilder, TextInputStyle,
   ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle,
+  ChannelSelectMenuBuilder,
 } = require('discord.js');
 const { GuildConfig, Ticket } = require('../database/models');
 const { openTicket, closeTicket, buildControlRow } = require('../utils/tickets');
@@ -115,6 +116,43 @@ module.exports = {
       }
     }
 
+    // ── Boutons Anti-Spam ──
+    if (interaction.isButton() && interaction.customId.startsWith('automod:')) {
+      const [, action, value] = interaction.customId.split(':');
+      let cfg = await GuildConfig.findOne({ guildId: interaction.guildId });
+      if (!cfg) cfg = await GuildConfig.create({ guildId: interaction.guildId });
+      if (!cfg.moderation) cfg.moderation = {};
+      if (!cfg.moderation.autoMod) cfg.moderation.autoMod = {};
+
+      if (action === 'toggle') {
+        cfg.moderation.autoMod.enabled = !cfg.moderation.autoMod.enabled;
+        cfg.markModified('moderation');
+        await cfg.save();
+        await showAntiSpamPanel(interaction);
+        return;
+      }
+
+      if (action === 'level') {
+        cfg.moderation.autoMod.alertLevel = value;
+        cfg.markModified('moderation');
+        await cfg.save();
+        await showAntiSpamPanel(interaction);
+        return;
+      }
+
+      if (action === 'ignoredchannels') {
+        const row = new ActionRowBuilder().addComponents(
+          new ChannelSelectMenuBuilder()
+            .setCustomId('automod:setchannels')
+            .setPlaceholder('Sélectionne les salons à ignorer...')
+            .setMinValues(0)
+            .setMaxValues(10)
+        );
+        await interaction.reply({ content: '🏠 Sélectionne les salons à ignorer :', components: [row], ephemeral: true });
+        return;
+      }
+    }
+
     // ── Select Menu Tickets ──
     if (interaction.isStringSelectMenu()) {
       if (interaction.customId.startsWith('ticket:open:')) {
@@ -145,6 +183,71 @@ module.exports = {
         await interaction.update({ content: `✅ Priorité : **${labels[priority]}**`, components: [] });
         return;
       }
+
+      // ── Select Menu Anti-Spam ──
+      if (interaction.customId === 'automod:sanction') {
+        const spamType = interaction.values[0];
+        const labels   = {
+          messages: '📨 Messages en rafale', mentions: '👥 Mentions', links: '🔗 Liens',
+          embeds: '📎 Embeds/Fichiers', duplicates: '🔁 Messages identiques',
+          caps: '🔠 Majuscules', emojis: '😀 Emojis',
+        };
+
+        const sanctionSelect = new StringSelectMenuBuilder()
+          .setCustomId(`automod:setsanction:${spamType}`)
+          .setPlaceholder('Choisir une sanction...')
+          .addOptions([
+            { label: '✅ Ignorer',         value: 'ignore' },
+            { label: '🗑️ Supprimer',       value: 'delete' },
+            { label: '⚠️ Avertissement',   value: 'warn'   },
+            { label: '🔇 Mute temporaire', value: 'mute'   },
+            { label: '👢 Kick',            value: 'kick'   },
+            { label: '🔨 Ban',             value: 'ban'    },
+          ]);
+
+        await interaction.reply({
+          content: `⚙️ Choisir la sanction pour **${labels[spamType]}** :`,
+          components: [new ActionRowBuilder().addComponents(sanctionSelect)],
+          ephemeral: true,
+        });
+        return;
+      }
+
+      if (interaction.customId.startsWith('automod:setsanction:')) {
+        const spamType = interaction.customId.split(':')[2];
+        const sanction = interaction.values[0];
+
+        let cfg = await GuildConfig.findOne({ guildId: interaction.guildId });
+        if (!cfg.moderation) cfg.moderation = {};
+        if (!cfg.moderation.autoMod) cfg.moderation.autoMod = {};
+        if (!cfg.moderation.autoMod.sanctions) cfg.moderation.autoMod.sanctions = {};
+
+        cfg.moderation.autoMod.sanctions[spamType] = sanction;
+        cfg.markModified('moderation');
+        await cfg.save();
+
+        await interaction.reply({ content: `✅ Sanction mise à jour !`, ephemeral: true });
+        return;
+      }
+    }
+
+    // ── Channel Select Anti-Spam ──
+    if (interaction.isChannelSelectMenu() && interaction.customId === 'automod:setchannels') {
+      const channelIds = interaction.values;
+
+      let cfg = await GuildConfig.findOne({ guildId: interaction.guildId });
+      if (!cfg.moderation) cfg.moderation = {};
+      if (!cfg.moderation.autoMod) cfg.moderation.autoMod = {};
+
+      cfg.moderation.autoMod.ignoredChannels = channelIds;
+      cfg.markModified('moderation');
+      await cfg.save();
+
+      await interaction.reply({
+        content: `✅ Salons ignorés mis à jour : ${channelIds.length ? channelIds.map(id => `<#${id}>`).join(', ') : '*Aucun*'}`,
+        ephemeral: true,
+      });
+      return;
     }
 
     // ── Modals ──
@@ -175,105 +278,5 @@ module.exports = {
         return interaction.editReply({ content: '✅ Ticket fermé.' });
       }
     }
-  }}
-  // ── Boutons Anti-Spam ──
-    if (interaction.isButton() && interaction.customId.startsWith('automod:')) {
-      const [, action, value] = interaction.customId.split(':');
-      let config = await GuildConfig.findOne({ guildId: interaction.guildId });
-      if (!config) config = await GuildConfig.create({ guildId: interaction.guildId });
-      if (!config.moderation) config.moderation = {};
-      if (!config.moderation.autoMod) config.moderation.autoMod = {};
-
-      if (action === 'toggle') {
-        config.moderation.autoMod.enabled = !config.moderation.autoMod.enabled;
-        config.markModified('moderation');
-        await config.save();
-        await showAntiSpamPanel(interaction);
-        return;
-      }
-
-      if (action === 'level') {
-        config.moderation.autoMod.alertLevel = value;
-        config.markModified('moderation');
-        await config.save();
-        await showAntiSpamPanel(interaction);
-        return;
-      }
-
-      if (action === 'ignoredchannels') {
-        const { ChannelSelectMenuBuilder, ActionRowBuilder } = require('discord.js');
-        const row = new ActionRowBuilder().addComponents(
-          new ChannelSelectMenuBuilder()
-            .setCustomId('automod:setchannels')
-            .setPlaceholder('Sélectionne les salons à ignorer...')
-            .setMinValues(0)
-            .setMaxValues(10)
-        );
-        await interaction.reply({ content: '🏠 Sélectionne les salons à ignorer :', components: [row], ephemeral: true });
-        return;
-      }
-    }
-
-    // ── Select Menu Anti-Spam ──
-    if (interaction.isStringSelectMenu() && interaction.customId === 'automod:sanction') {
-      const spamType = interaction.values[0];
-      const labels   = {
-        messages: '📨 Messages en rafale', mentions: '👥 Mentions', links: '🔗 Liens',
-        embeds: '📎 Embeds/Fichiers', duplicates: '🔁 Messages identiques',
-        caps: '🔠 Majuscules', emojis: '😀 Emojis',
-      };
-
-      const sanctionSelect = new StringSelectMenuBuilder()
-        .setCustomId(`automod:setsanction:${spamType}`)
-        .setPlaceholder('Choisir une sanction...')
-        .addOptions([
-          { label: '✅ Ignorer',           value: 'ignore', emoji: '✅' },
-          { label: '🗑️ Supprimer',         value: 'delete', emoji: '🗑️' },
-          { label: '⚠️ Avertissement',     value: 'warn',   emoji: '⚠️' },
-          { label: '🔇 Mute temporaire',   value: 'mute',   emoji: '🔇' },
-          { label: '👢 Kick',              value: 'kick',   emoji: '👢' },
-          { label: '🔨 Ban',               value: 'ban',    emoji: '🔨' },
-        ]);
-
-      await interaction.reply({
-        content: `⚙️ Choisir la sanction pour **${labels[spamType]}** :`,
-        components: [new ActionRowBuilder().addComponents(sanctionSelect)],
-        ephemeral: true,
-      });
-      return;
-    }
-
-    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('automod:setsanction:')) {
-      const spamType = interaction.customId.split(':')[2];
-      const sanction = interaction.values[0];
-
-      let config = await GuildConfig.findOne({ guildId: interaction.guildId });
-      if (!config.moderation) config.moderation = {};
-      if (!config.moderation.autoMod) config.moderation.autoMod = {};
-      if (!config.moderation.autoMod.sanctions) config.moderation.autoMod.sanctions = {};
-
-      config.moderation.autoMod.sanctions[spamType] = sanction;
-      config.markModified('moderation');
-      await config.save();
-
-      await interaction.reply({ content: `✅ Sanction mise à jour !`, ephemeral: true });
-      return;
-    }
-
-    if (interaction.isChannelSelectMenu() && interaction.customId === 'automod:setchannels') {
-      const channelIds = interaction.values;
-
-      let config = await GuildConfig.findOne({ guildId: interaction.guildId });
-      if (!config.moderation) config.moderation = {};
-      if (!config.moderation.autoMod) config.moderation.autoMod = {};
-
-      config.moderation.autoMod.ignoredChannels = channelIds;
-      config.markModified('moderation');
-      await config.save();
-
-      await interaction.reply({
-        content: `✅ Salons ignorés mis à jour : ${channelIds.length ? channelIds.map(id => `<#${id}>`).join(', ') : '*Aucun*'}`,
-        ephemeral: true,
-      });
-      return;
-    }
+  },
+};
