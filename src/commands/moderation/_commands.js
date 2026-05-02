@@ -224,9 +224,9 @@ const infractions = {
   },
 };
 
-const purge = {
+const clear = {
   data: new SlashCommandBuilder()
-    .setName('purge')
+    .setName('clear')
     .setDescription('Supprimer des messages en masse')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .addIntegerOption(o => o.setName('nombre').setDescription('Nombre de messages (1-100)').setRequired(true).setMinValue(1).setMaxValue(100))
@@ -283,4 +283,4 @@ const unwarn = {
   },
 };
 
-module.exports = { warn, mute, unmute, kick, ban, unban, infractions, purge, unwarn };
+module.exports = { warn, mute, unmute, kick, ban, unban, infractions, clear, unwarn };

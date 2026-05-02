@@ -1,6 +1,7 @@
 const { logMemberJoin } = require('../utils/logging');
 const { sendCaptcha } = require('../utils/captcha');
-const { GuildConfig } = require('../database/models');
+const { GuildConfig, CustomEmbed } = require('../database/models');
+const { buildEmbed } = require('../commands/admin/embed');
 module.exports = {
   name: 'guildMemberAdd',
   async execute(member) {
@@ -10,11 +11,19 @@ module.exports = {
       if (config.captcha.unverifiedRole) await member.roles.add(config.captcha.unverifiedRole).catch(() => {});
       await sendCaptcha(member, config);
     }
-    if (config?.welcome?.enabled) {
+    if (config?.welcome?.enabled && config.welcome.channelId) {
       const ch = member.guild.channels.cache.get(config.welcome.channelId);
       if (ch) {
-        let msg = (config.welcome.message || 'Bienvenue {user} sur {server} !').replace('{user}', '<@' + member.id + '>').replace('{server}', member.guild.name).replace('{count}', member.guild.memberCount);
-        await ch.send(msg);
+        if (config.welcome.embedName) {
+          const embedData = await CustomEmbed.findOne({ guildId: member.guild.id, name: config.welcome.embedName });
+          if (embedData) {
+            const embed = buildEmbed(embedData, member);
+            await ch.send({ embeds: [embed] });
+          }
+        } else if (config.welcome.message) {
+          let msg = config.welcome.message.replace('{user}', '<@' + member.id + '>').replace('{server}', member.guild.name).replace('{count}', member.guild.memberCount);
+          await ch.send(msg);
+        }
       }
       for (const roleId of (config.welcome.roles || [])) await member.roles.add(roleId).catch(() => {});
     }

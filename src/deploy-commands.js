@@ -27,7 +27,8 @@ module.exports = { name: 'messageUpdate', async execute(oldMsg, newMsg) { await 
 
   'guildMemberAdd.js': `const { logMemberJoin } = require('../utils/logging');
 const { sendCaptcha } = require('../utils/captcha');
-const { GuildConfig } = require('../database/models');
+const { GuildConfig, CustomEmbed } = require('../database/models');
+const { buildEmbed } = require('../commands/admin/embed');
 module.exports = {
   name: 'guildMemberAdd',
   async execute(member) {
@@ -37,11 +38,19 @@ module.exports = {
       if (config.captcha.unverifiedRole) await member.roles.add(config.captcha.unverifiedRole).catch(() => {});
       await sendCaptcha(member, config);
     }
-    if (config?.welcome?.enabled) {
+    if (config?.welcome?.enabled && config.welcome.channelId) {
       const ch = member.guild.channels.cache.get(config.welcome.channelId);
       if (ch) {
-        let msg = (config.welcome.message || 'Bienvenue {user} sur {server} !').replace('{user}', '<@' + member.id + '>').replace('{server}', member.guild.name).replace('{count}', member.guild.memberCount);
-        await ch.send(msg);
+        if (config.welcome.embedName) {
+          const embedData = await CustomEmbed.findOne({ guildId: member.guild.id, name: config.welcome.embedName });
+          if (embedData) {
+            const embed = buildEmbed(embedData, member);
+            await ch.send({ embeds: [embed] });
+          }
+        } else if (config.welcome.message) {
+          let msg = config.welcome.message.replace('{user}', '<@' + member.id + '>').replace('{server}', member.guild.name).replace('{count}', member.guild.memberCount);
+          await ch.send(msg);
+        }
       }
       for (const roleId of (config.welcome.roles || [])) await member.roles.add(roleId).catch(() => {});
     }
@@ -49,7 +58,25 @@ module.exports = {
 };`,
 
   'guildMemberRemove.js': `const { logMemberLeave } = require('../utils/logging');
-module.exports = { name: 'guildMemberRemove', async execute(member) { await logMemberLeave(member); } };`,
+const { GuildConfig, CustomEmbed } = require('../database/models');
+const { buildEmbed } = require('../commands/admin/embed');
+module.exports = {
+  name: 'guildMemberRemove',
+  async execute(member) {
+    await logMemberLeave(member);
+    const config = await GuildConfig.findOne({ guildId: member.guild.id });
+    if (config?.goodbye?.enabled && config.goodbye.channelId) {
+      const ch = member.guild.channels.cache.get(config.goodbye.channelId);
+      if (ch && config.goodbye.embedName) {
+        const embedData = await CustomEmbed.findOne({ guildId: member.guild.id, name: config.goodbye.embedName });
+        if (embedData) {
+          const embed = buildEmbed(embedData, member);
+          await ch.send({ embeds: [embed] });
+        }
+      }
+    }
+  },
+};`,
 
   'voiceStateUpdate.js': `const { logVoiceState } = require('../utils/logging');
 module.exports = { name: 'voiceStateUpdate', async execute(oldState, newState) { await logVoiceState(oldState, newState); } };`,
@@ -135,9 +162,9 @@ console.log('✅ Fichiers d\'events générés');
 const modDir   = path.join(__dirname, 'commands/moderation');
 const adminDir = path.join(__dirname, 'commands/admin');
 
-const modCmds   = ['warn', 'mute', 'unmute', 'kick', 'ban', 'unban', 'infractions', 'purge', 'unwarn'];
-const adminCmds = ['ticketPanel', 'ticketConfig', 'ticketList', 'captchaConfig', 'logsConfig', 'serverinfo', 'userinfo'];
-const adminFiles= ['ticket-panel', 'ticket-config', 'ticket-list', 'captcha-config', 'logs-config', 'serverinfo', 'userinfo'];
+const modCmds = ['warn', 'mute', 'unmute', 'kick', 'ban', 'unban', 'infractions', 'clear', 'unwarn'];
+const adminCmds  = ['ticketPanel', 'ticketConfig', 'ticketList', 'captchaConfig', 'logsConfig', 'serverinfo', 'userinfo'];
+const adminFiles = ['ticket-embed', 'ticket-config', 'ticket-list', 'captcha-config', 'logs-config', 'serverinfo', 'userinfo'];
 
 for (const name of modCmds) {
   fs.writeFileSync(path.join(modDir, `${name}.js`), `module.exports = require('./_commands').${name};`);

@@ -126,9 +126,15 @@ const GuildConfigSchema = new mongoose.Schema({
   welcome: {
     enabled:   { type: Boolean, default: false },
     channelId: String,
+    embedName: String,
     message:   String,
     dmMessage: String,
     roles:     [String],
+  },
+goodbye: {
+    enabled:   { type: Boolean, default: false },
+    channelId: String,
+    embedName: String,
   },
 });
 
@@ -168,10 +174,25 @@ const TicketCounterSchema = new mongoose.Schema({
   count:   { type: Number, default: 0 },
 });
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : EMBEDS PERSONNALISÉS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const CustomEmbedSchema = new mongoose.Schema({
+  guildId:     { type: String, required: true },
+  name:        { type: String, required: true },
+  title:       { type: String, default: null },
+  description: { type: String, default: null },
+  color:       { type: String, default: '#5865F2' },
+  image:       { type: String, default: null },
+  footer:      { type: String, default: null },
+  createdAt:   { type: Date, default: Date.now },
+});
+
 const Infraction    = mongoose.model('Infraction', InfractionSchema);
 const GuildConfig   = mongoose.model('GuildConfig', GuildConfigSchema);
 const Ticket        = mongoose.model('Ticket', TicketSchema);
 const Captcha       = mongoose.model('Captcha', CaptchaSchema);
 const TicketCounter = mongoose.model('TicketCounter', TicketCounterSchema);
+const CustomEmbed   = mongoose.model('CustomEmbed', CustomEmbedSchema);
 
-module.exports = { Infraction, GuildConfig, Ticket, Captcha, TicketCounter };
+module.exports = { Infraction, GuildConfig, Ticket, Captcha, TicketCounter, CustomEmbed };

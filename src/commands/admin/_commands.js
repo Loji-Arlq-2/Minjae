@@ -6,7 +6,7 @@ const { createTicketPanel } = require('../../utils/tickets');
 
 const ticketPanel = {
   data: new SlashCommandBuilder()
-    .setName('ticket-panel')
+    .setName('ticket-embed')
     .setDescription('Créer un panel de tickets dans ce salon')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addStringOption(o => o.setName('titre').setDescription('Titre du panel').setRequired(true))
