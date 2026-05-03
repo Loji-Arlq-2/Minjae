@@ -8,49 +8,47 @@ function generateCode(length = 6) {
 }
 
 function generateCaptchaImage(code) {
-  const width  = 300;
-  const height = 100;
+  const width  = 280;
+  const height = 90;
   const canvas = createCanvas(width, height);
   const ctx    = canvas.getContext('2d');
 
-  // Fond blanc
+  // Fond blanc pur
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Bordure grise
-  ctx.strokeStyle = '#CCCCCC';
-  ctx.lineWidth   = 2;
-  ctx.strokeRect(1, 1, width - 2, height - 2);
-
-  // Lignes de barrage noires
-  for (let i = 0; i < 6; i++) {
-    ctx.strokeStyle = `rgba(0, 0, 0, ${0.3 + Math.random() * 0.3})`;
-    ctx.lineWidth   = 1 + Math.random() * 2;
+  // Quelques lignes de bruit légères
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+    ctx.lineWidth   = 1;
     ctx.beginPath();
-    ctx.moveTo(Math.random() * width, Math.random() * height);
-    ctx.lineTo(Math.random() * width, Math.random() * height);
+    ctx.moveTo(0, 20 + i * 18);
+    ctx.lineTo(width, 15 + i * 20);
     ctx.stroke();
   }
 
-  // Points de bruit noirs légers
-  for (let i = 0; i < 60; i++) {
-    ctx.fillStyle = `rgba(0, 0, 0, ${0.1 + Math.random() * 0.2})`;
-    ctx.beginPath();
-    ctx.arc(Math.random() * width, Math.random() * height, Math.random() * 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Texte : chaque lettre bien espacée, droite, lisible
+  ctx.font         = 'bold 44px Arial';
+  ctx.fillStyle    = '#000000';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign    = 'center';
 
-  // Texte noir bien visible
+  const startX   = 30;
+  const spacing  = 40;
+  const centerY  = height / 2;
+
   for (let i = 0; i < code.length; i++) {
-    const size = 36 + Math.random() * 8;
-    ctx.font      = `bold ${size}px Arial`;
-    ctx.fillStyle = '#000000';
     ctx.save();
-    ctx.translate(25 + i * 43, 65);
-    ctx.rotate((Math.random() - 0.5) * 0.3);
-    ctx.fillText(code[i], 0, 0);
+    // Légère variation verticale pour ne pas être trop mécanique
+    const offsetY = (Math.random() - 0.5) * 8;
+    ctx.fillText(code[i], startX + i * spacing, centerY + offsetY);
     ctx.restore();
   }
+
+  // Bordure simple
+  ctx.strokeStyle = '#AAAAAA';
+  ctx.lineWidth   = 2;
+  ctx.strokeRect(1, 1, width - 2, height - 2);
 
   return canvas.toBuffer('image/png');
 }
