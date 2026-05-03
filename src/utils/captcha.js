@@ -17,36 +17,32 @@ function generateCaptchaImage(code) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Quelques lignes de bruit légères
-  for (let i = 0; i < 4; i++) {
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
-    ctx.lineWidth   = 1;
+  // Texte
+  ctx.font         = 'bold 48px sans-serif';
+  ctx.fillStyle    = '#000000';
+  ctx.textBaseline = 'middle';
+
+  const startX  = 20;
+  const spacing = 42;
+  const centerY = height / 2;
+
+  for (let i = 0; i < code.length; i++) {
+    const offsetY = (Math.random() - 0.5) * 6;
+    ctx.fillText(code[i], startX + i * spacing, centerY + offsetY);
+  }
+
+  // 3 lignes de barrage
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.lineWidth   = 2;
     ctx.beginPath();
-    ctx.moveTo(0, 20 + i * 18);
-    ctx.lineTo(width, 15 + i * 20);
+    ctx.moveTo(0, 20 + Math.random() * 50);
+    ctx.lineTo(width, 20 + Math.random() * 50);
     ctx.stroke();
   }
 
-  // Texte : chaque lettre bien espacée, droite, lisible
-  ctx.font         = 'bold 44px Arial';
-  ctx.fillStyle    = '#000000';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign    = 'center';
-
-  const startX   = 30;
-  const spacing  = 40;
-  const centerY  = height / 2;
-
-  for (let i = 0; i < code.length; i++) {
-    ctx.save();
-    // Légère variation verticale pour ne pas être trop mécanique
-    const offsetY = (Math.random() - 0.5) * 8;
-    ctx.fillText(code[i], startX + i * spacing, centerY + offsetY);
-    ctx.restore();
-  }
-
-  // Bordure simple
-  ctx.strokeStyle = '#AAAAAA';
+  // Bordure
+  ctx.strokeStyle = '#888888';
   ctx.lineWidth   = 2;
   ctx.strokeRect(1, 1, width - 2, height - 2);
 
