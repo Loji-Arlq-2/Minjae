@@ -1,6 +1,54 @@
 const { createCanvas } = require('@napi-rs/canvas');
-const { AttachmentBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const { Captcha, GuildConfig } = require('../database/models');
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SEGMENTS pour affichage style LCD
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const SEGMENTS = {
+  'A': [[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[3,2],[0,3],[3,3],[0,4],[3,4]],
+  'B': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[0,3],[3,3],[0,4],[1,4],[2,4]],
+  'C': [[1,0],[2,0],[3,0],[0,1],[0,2],[0,3],[1,4],[2,4],[3,4]],
+  'D': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[3,2],[0,3],[3,3],[0,4],[1,4],[2,4]],
+  'E': [[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[0,3],[0,4],[1,4],[2,4],[3,4]],
+  'F': [[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[0,3],[0,4]],
+  'G': [[1,0],[2,0],[3,0],[0,1],[0,2],[2,2],[3,2],[0,3],[3,3],[1,4],[2,4],[3,4]],
+  'H': [[0,0],[3,0],[0,1],[3,1],[0,2],[1,2],[2,2],[3,2],[0,3],[3,3],[0,4],[3,4]],
+  'I': [[0,0],[1,0],[2,0],[1,1],[1,2],[1,3],[0,4],[1,4],[2,4]],
+  'J': [[1,0],[2,0],[3,0],[2,1],[2,2],[0,3],[2,3],[0,4],[1,4],[2,4]],
+  'K': [[0,0],[3,0],[0,1],[2,1],[0,2],[1,2],[0,3],[2,3],[0,4],[3,4]],
+  'L': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4]],
+  'M': [[0,0],[1,0],[2,0],[3,0],[0,1],[2,1],[0,2],[2,2],[0,3],[3,3],[0,4],[3,4]],
+  'N': [[0,0],[3,0],[0,1],[1,1],[3,1],[0,2],[2,2],[3,2],[0,3],[3,3],[0,4],[3,4]],
+  'P': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[0,3],[0,4]],
+  'Q': [[1,0],[2,0],[0,1],[3,1],[0,2],[3,2],[0,3],[2,3],[3,3],[1,4],[2,4],[3,4]],
+  'R': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[0,3],[2,3],[0,4],[3,4]],
+  'S': [[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[3,3],[0,4],[1,4],[2,4]],
+  'T': [[0,0],[1,0],[2,0],[3,0],[1,1],[1,2],[1,3],[1,4]],
+  'U': [[0,0],[3,0],[0,1],[3,1],[0,2],[3,2],[0,3],[3,3],[1,4],[2,4]],
+  'V': [[0,0],[3,0],[0,1],[3,1],[0,2],[3,2],[1,3],[2,3],[1,4],[2,4]],
+  'W': [[0,0],[3,0],[0,1],[3,1],[0,2],[2,2],[3,2],[0,3],[1,3],[3,3],[0,4],[3,4]],
+  'X': [[0,0],[3,0],[1,1],[2,1],[1,2],[2,2],[1,3],[2,3],[0,4],[3,4]],
+  'Y': [[0,0],[3,0],[1,1],[2,1],[1,2],[2,2],[1,3],[1,4]],
+  'Z': [[0,0],[1,0],[2,0],[3,0],[3,1],[2,2],[1,3],[0,4],[1,4],[2,4],[3,4]],
+  '2': [[0,0],[1,0],[2,0],[3,1],[1,2],[2,2],[0,3],[0,4],[1,4],[2,4],[3,4]],
+  '3': [[0,0],[1,0],[2,0],[3,1],[1,2],[2,2],[3,3],[0,4],[1,4],[2,4]],
+  '4': [[0,0],[3,0],[0,1],[3,1],[0,2],[1,2],[2,2],[3,2],[3,3],[3,4]],
+  '5': [[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[3,3],[0,4],[1,4],[2,4]],
+  '6': [[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[0,3],[3,3],[1,4],[2,4]],
+  '7': [[0,0],[1,0],[2,0],[3,0],[3,1],[2,2],[1,3],[1,4]],
+  '8': [[1,0],[2,0],[0,1],[3,1],[1,2],[2,2],[0,3],[3,3],[1,4],[2,4]],
+  '9': [[1,0],[2,0],[0,1],[3,1],[1,2],[2,2],[3,2],[3,3],[1,4],[2,4]],
+};
+
+function drawChar(ctx, char, x, y, size, color) {
+  const segs = SEGMENTS[char];
+  if (!segs) return;
+  ctx.fillStyle = color;
+  for (const [col, row] of segs) {
+    ctx.fillRect(x + col * size, y + row * size, size - 1, size - 1);
+  }
+}
 
 function generateCode(length = 6) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -8,41 +56,38 @@ function generateCode(length = 6) {
 }
 
 function generateCaptchaImage(code) {
-  const width  = 280;
-  const height = 90;
+  const segSize  = 10;
+  const charW    = 4 * segSize + 8;
+  const padding  = 20;
+  const width    = padding * 2 + code.length * charW;
+  const height   = 5 * segSize + padding * 2;
+
   const canvas = createCanvas(width, height);
   const ctx    = canvas.getContext('2d');
 
-  // Fond blanc pur
+  // Fond blanc
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Texte
-  ctx.font         = 'bold 48px sans-serif';
-  ctx.fillStyle    = '#000000';
-  ctx.textBaseline = 'middle';
-
-  const startX  = 20;
-  const spacing = 42;
-  const centerY = height / 2;
-
+  // Dessiner chaque caractère
   for (let i = 0; i < code.length; i++) {
-    const offsetY = (Math.random() - 0.5) * 6;
-    ctx.fillText(code[i], startX + i * spacing, centerY + offsetY);
+    const x = padding + i * charW;
+    const y = padding;
+    drawChar(ctx, code[i], x, y, segSize, '#000000');
   }
 
-  // 3 lignes de barrage
+  // Lignes de barrage
   for (let i = 0; i < 3; i++) {
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
-    ctx.lineWidth   = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth   = 1.5;
     ctx.beginPath();
-    ctx.moveTo(0, 20 + Math.random() * 50);
-    ctx.lineTo(width, 20 + Math.random() * 50);
+    ctx.moveTo(0, padding + Math.random() * (height - padding * 2));
+    ctx.lineTo(width, padding + Math.random() * (height - padding * 2));
     ctx.stroke();
   }
 
   // Bordure
-  ctx.strokeStyle = '#888888';
+  ctx.strokeStyle = '#AAAAAA';
   ctx.lineWidth   = 2;
   ctx.strokeRect(1, 1, width - 2, height - 2);
 
