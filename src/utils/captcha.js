@@ -51,14 +51,14 @@ function drawChar(ctx, char, x, y, size, color) {
 }
 
 function generateCode(length = 6) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
 function generateCaptchaImage(code) {
-  const segSize  = 10;
-  const charW    = 4 * segSize + 8;
-  const padding  = 20;
+  const segSize  = 6;
+  const charW    = 4 * segSize + 10;
+  const padding  = 15;
   const width    = padding * 2 + code.length * charW;
   const height   = 5 * segSize + padding * 2;
 
@@ -78,8 +78,8 @@ function generateCaptchaImage(code) {
 
   // Lignes de barrage
   for (let i = 0; i < 3; i++) {
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-    ctx.lineWidth   = 1.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth   = 1;
     ctx.beginPath();
     ctx.moveTo(0, padding + Math.random() * (height - padding * 2));
     ctx.lineTo(width, padding + Math.random() * (height - padding * 2));
@@ -88,7 +88,7 @@ function generateCaptchaImage(code) {
 
   // Bordure
   ctx.strokeStyle = '#AAAAAA';
-  ctx.lineWidth   = 2;
+  ctx.lineWidth   = 1.5;
   ctx.strokeRect(1, 1, width - 2, height - 2);
 
   return canvas.toBuffer('image/png');
