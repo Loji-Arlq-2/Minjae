@@ -13,38 +13,41 @@ function generateCaptchaImage(code) {
   const canvas = createCanvas(width, height);
   const ctx    = canvas.getContext('2d');
 
-  ctx.fillStyle = '#1e1e2e';
+  // Fond blanc
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  for (let i = 0; i < 8; i++) {
-    ctx.strokeStyle = `hsla(${Math.random() * 360}, 70%, 60%, 0.4)`;
-    ctx.lineWidth   = Math.random() * 2 + 1;
+  // Bordure grise
+  ctx.strokeStyle = '#CCCCCC';
+  ctx.lineWidth   = 2;
+  ctx.strokeRect(1, 1, width - 2, height - 2);
+
+  // Lignes de barrage noires
+  for (let i = 0; i < 6; i++) {
+    ctx.strokeStyle = `rgba(0, 0, 0, ${0.3 + Math.random() * 0.3})`;
+    ctx.lineWidth   = 1 + Math.random() * 2;
     ctx.beginPath();
     ctx.moveTo(Math.random() * width, Math.random() * height);
-    ctx.bezierCurveTo(
-      Math.random() * width, Math.random() * height,
-      Math.random() * width, Math.random() * height,
-      Math.random() * width, Math.random() * height
-    );
+    ctx.lineTo(Math.random() * width, Math.random() * height);
     ctx.stroke();
   }
 
-  for (let i = 0; i < 80; i++) {
-    ctx.fillStyle = `hsla(${Math.random() * 360}, 60%, 70%, 0.5)`;
+  // Points de bruit noirs légers
+  for (let i = 0; i < 60; i++) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.1 + Math.random() * 0.2})`;
     ctx.beginPath();
-    ctx.arc(Math.random() * width, Math.random() * height, Math.random() * 3, 0, Math.PI * 2);
+    ctx.arc(Math.random() * width, Math.random() * height, Math.random() * 2, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  const fonts = ['Arial', 'Verdana', 'Trebuchet MS', 'Impact'];
+  // Texte noir bien visible
   for (let i = 0; i < code.length; i++) {
-    const font = fonts[Math.floor(Math.random() * fonts.length)];
-    const size = 30 + Math.random() * 15;
-    ctx.font         = `bold ${size}px ${font}`;
-    ctx.fillStyle    = `hsl(${Math.random() * 360}, 80%, 75%)`;
+    const size = 36 + Math.random() * 8;
+    ctx.font      = `bold ${size}px Arial`;
+    ctx.fillStyle = '#000000';
     ctx.save();
-    ctx.translate(30 + i * 42, 65);
-    ctx.rotate((Math.random() - 0.5) * 0.6);
+    ctx.translate(25 + i * 43, 65);
+    ctx.rotate((Math.random() - 0.5) * 0.3);
     ctx.fillText(code[i], 0, 0);
     ctx.restore();
   }
