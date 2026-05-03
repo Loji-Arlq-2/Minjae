@@ -7,6 +7,7 @@ const { GuildConfig, Ticket } = require('../database/models');
 const { openTicket, closeTicket, buildControlRow } = require('../utils/tickets');
 const { verifyCaptcha } = require('../utils/captcha');
 const { showAntiSpamPanel } = require('../commands/admin/settings');
+const { loadAllCommands, sendHelpPage } = require('../commands/admin/help');
 
 module.exports = {
   name: 'interactionCreate',
@@ -114,6 +115,17 @@ module.exports = {
           ]);
         return interaction.reply({ components: [new ActionRowBuilder().addComponents(select)], ephemeral: true });
       }
+    }
+
+    // ── Boutons Help ──
+    if (interaction.isButton() && interaction.customId.startsWith('help:')) {
+      const [, action, currentPage] = interaction.customId.split(':');
+      const page     = parseInt(currentPage);
+      const commands = loadAllCommands();
+
+      if (action === 'prev') await sendHelpPage(interaction, commands, page - 1, true);
+      if (action === 'next') await sendHelpPage(interaction, commands, page + 1, true);
+      return;
     }
 
     // ── Boutons Anti-Spam ──
