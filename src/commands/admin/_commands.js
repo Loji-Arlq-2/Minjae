@@ -151,7 +151,26 @@ const captchaConfig = {
     config.markModified('captcha');
     await config.save();
 
-    await interaction.editReply({ content: `✅ Captcha **${config.captcha.enabled ? 'activé' : 'désactivé'}** !` });
+    const { EmbedBuilder } = require('discord.js');
+const logConfig = await GuildConfig.findOne({ guildId: interaction.guildId });
+const logChannelId = logConfig?.logs?.captcha || logConfig?.logs?.global;
+
+if (logChannelId) {
+  const logChannel = interaction.guild.channels.cache.get(logChannelId);
+  if (logChannel) {
+    const logEmbed = new EmbedBuilder()
+      .setColor(config.captcha.enabled ? 0x57F287 : 0xFF6B6B)
+      .setTitle(config.captcha.enabled ? '✅ Captcha activé' : '❌ Captcha désactivé')
+      .addFields(
+        { name: '👤 Par',    value: `<@${interaction.user.id}> (\`${interaction.user.tag}\`)`, inline: true },
+        { name: '📅 Le',     value: `<t:${Math.floor(Date.now() / 1000)}:F>`, inline: true },
+      )
+      .setTimestamp();
+    await logChannel.send({ embeds: [logEmbed] }).catch(() => {});
+  }
+}
+
+await interaction.editReply({ content: `✅ Captcha **${config.captcha.enabled ? 'activé' : 'désactivé'}** !` });
   },
 };
 
