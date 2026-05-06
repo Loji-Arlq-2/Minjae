@@ -173,7 +173,8 @@ const logsConfig = {
     .addChannelOption(o => o.setName('moderation').setDescription('Logs modération'))
     .addChannelOption(o => o.setName('emojis').setDescription('Logs emojis'))
     .addChannelOption(o => o.setName('autocollants').setDescription('Logs autocollants'))
-    .addChannelOption(o => o.setName('tickets').setDescription('Logs tickets')),
+    .addChannelOption(o => o.setName('tickets').setDescription('Logs tickets'))
+    .addChannelOption(o => o.setName('captcha').setDescription('Logs captcha')),
 
   async execute(interaction) {
     await interaction.reply({ content: '⏳ Configuration en cours...', ephemeral: true });
@@ -197,6 +198,7 @@ const logsConfig = {
       emojis:            'emoji',
       autocollants:      'stickers',
       tickets:           'tickets',
+      captcha:           'captcha',
     };
 
     for (const [option, key] of Object.entries(mapping)) {

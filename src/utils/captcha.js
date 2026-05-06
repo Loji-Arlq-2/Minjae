@@ -111,27 +111,25 @@ async function sendCaptcha(member, config) {
     .setColor(0x5865F2)
     .setTitle('🔐 Vérification humaine')
     .setDescription([
-      `Bienvenue sur **${member.guild.name}** !`,
+      `Bienvenue <@${member.id}> sur **${member.guild.name}** !`,
       '',
-      'Pour accéder au serveur, tape le code visible sur l\'image dans le salon de vérification.',
+      'Pour accéder au serveur, tape le code visible sur l\'image ci-dessus.',
       '',
       `⏱️ Tu as **${Math.floor((config.captcha.timeout || 300000) / 60000)} minutes** pour répondre.`,
       `🔁 Maximum **${config.captcha.maxAttempts || 3} tentatives**.`,
+      '',
+      '⚠️ Tape **uniquement** le code, rien d\'autre.',
     ].join('\n'))
     .setImage('attachment://captcha.png')
     .setFooter({ text: 'Les lettres sont insensibles à la casse' });
 
-  try {
-    await member.send({ embeds: [embed], files: [attachment] });
-  } catch {
-    const channel = member.guild.channels.cache.get(config.captcha.channelId);
-    if (channel) {
-      await channel.send({
-        content: `<@${member.id}> → Ouvre tes DMs pour recevoir le captcha, ou tape ton code ici.`,
-        embeds:  [embed],
-        files:   [attachment],
-      });
-    }
+  const channel = member.guild.channels.cache.get(config.captcha.channelId);
+  if (channel) {
+    await channel.send({
+      content: `<@${member.id}>`,
+      embeds:  [embed],
+      files:   [attachment],
+    });
   }
 }
 
@@ -141,6 +139,7 @@ async function verifyCaptcha(member, inputCode, config) {
   if (!record)                        return { success: false, reason: 'no_captcha' };
   if (record.expiresAt < new Date()) {
     await record.deleteOne();
+    await logCaptcha(member.guild, member, 'expired', config);
     return { success: false, reason: 'expired' };
   }
 
@@ -150,6 +149,7 @@ async function verifyCaptcha(member, inputCode, config) {
   if (record.code.toUpperCase() !== inputCode.toUpperCase()) {
     if (record.attempts >= max) {
       await record.deleteOne();
+      await logCaptcha(member.guild, member, 'failed', config);
       if (config.captcha.kickOnFail) await member.kick('Échec du captcha').catch(() => {});
       return { success: false, reason: 'max_attempts' };
     }
@@ -166,7 +166,51 @@ async function verifyCaptcha(member, inputCode, config) {
   if (verifiedRole)   await member.roles.add(verifiedRole).catch(() => {});
   if (unverifiedRole) await member.roles.remove(unverifiedRole).catch(() => {});
 
+  await logCaptcha(member.guild, member, 'success', config);
   return { success: true };
+}
+
+async function logCaptcha(guild, member, type, config) {
+  const { GuildConfig } = require('../database/models');
+  const logConfig = await GuildConfig.findOne({ guildId: guild.id });
+  if (!logConfig?.logs?.captcha && !logConfig?.logs?.global) return;
+
+  const colors  = { success: 0x57F287, failed: 0xFF6B6B, expired: 0xFFA500 };
+  const titles  = {
+    success: '✅ Captcha réussi',
+    failed:  '❌ Captcha échoué',
+    expired: '⏱️ Captcha expiré',
+  };
+  const descriptions = {
+    success: `<@${member.id}> a réussi la vérification et a accès au serveur.`,
+    failed:  `<@${member.id}> a échoué la vérification après ${config.captcha.maxAttempts || 3} tentatives.${config.captcha.kickOnFail ? ' Il a été expulsé.' : ''}`,
+    expired: `<@${member.id}> n'a pas répondu au captcha à temps.`,
+  };
+
+  const { EmbedBuilder } = require('discord.js');
+  const embed = new EmbedBuilder()
+    .setColor(colors[type])
+    .setTitle(titles[type])
+    .setDescription(descriptions[type])
+    .setThumbnail(member.user.displayAvatarURL())
+    .addFields(
+      { name: '👤 Membre', value: `<@${member.id}> (\`${member.user.tag}\`)`, inline: true },
+      { name: '🆔 ID',     value: member.id, inline: true },
+    )
+    .setFooter({ text: `ID: ${member.id}` })
+    .setTimestamp();
+
+  const sent = new Set();
+
+  if (logConfig.logs.captcha) {
+    const ch = guild.channels.cache.get(logConfig.logs.captcha);
+    if (ch) { await ch.send({ embeds: [embed] }).catch(() => {}); sent.add(logConfig.logs.captcha); }
+  }
+
+  if (logConfig.logs.global && !sent.has(logConfig.logs.global)) {
+    const ch = guild.channels.cache.get(logConfig.logs.global);
+    if (ch) await ch.send({ embeds: [embed] }).catch(() => {});
+  }
 }
 
 module.exports = { sendCaptcha, verifyCaptcha, generateCaptchaImage };

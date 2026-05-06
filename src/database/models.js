@@ -31,6 +31,7 @@ const GuildConfigSchema = new mongoose.Schema({
     threads:      String,
     voice:        String,
     tickets:      String,
+    captcha:      String,
   },
   moderation: {
     modRole:    String,
