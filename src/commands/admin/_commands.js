@@ -126,7 +126,8 @@ const captchaConfig = {
     .addRoleOption(o => o.setName('role_non_verifie').setDescription('Rôle avant vérification'))
     .addRoleOption(o => o.setName('role_verifie').setDescription('Rôle après vérification'))
     .addBooleanOption(o => o.setName('kick_echec').setDescription('Kick si echec du captcha'))
-    .addIntegerOption(o => o.setName('tentatives').setDescription('Nombre max tentatives').setMinValue(1).setMaxValue(10)),
+    .addIntegerOption(o => o.setName('tentatives').setDescription('Nombre max tentatives').setMinValue(1).setMaxValue(10))
+    .addIntegerOption(o => o.setName('timeout').setDescription('Temps en minutes pour réaliser le captcha (défaut: 5)').setMinValue(1).setMaxValue(60)),
 
   async execute(interaction) {
     await interaction.deferReply({ ephemeral: true });
@@ -141,12 +142,14 @@ const captchaConfig = {
     const ver   = interaction.options.getRole('role_verifie');
     const kick  = interaction.options.getBoolean('kick_echec');
     const tries = interaction.options.getInteger('tentatives');
-
+    const timeout = interaction.options.getInteger('timeout');
     if (salon) config.captcha.channelId     = salon.id;
     if (unver) config.captcha.unverifiedRole = unver.id;
     if (ver)   config.captcha.verifiedRole   = ver.id;
     if (kick !== null) config.captcha.kickOnFail = kick;
     if (tries) config.captcha.maxAttempts   = tries;
+    const timeout = interaction.options.getInteger('timeout');
+    if (timeout) config.captcha.timeout = timeout * 60000;
 
     config.markModified('captcha');
     await config.save();

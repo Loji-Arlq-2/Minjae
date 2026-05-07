@@ -99,12 +99,6 @@ async function sendCaptcha(member, config) {
   const buffer = generateCaptchaImage(code);
   const expire = new Date(Date.now() + (config.captcha.timeout || 300000));
 
-  await Captcha.findOneAndUpdate(
-    { guildId: member.guild.id, userId: member.id },
-    { code, attempts: 0, verified: false, expiresAt: expire },
-    { upsert: true }
-  );
-
   const attachment = new AttachmentBuilder(buffer, { name: 'captcha.png' });
 
   const embed = new EmbedBuilder()
@@ -124,13 +118,53 @@ async function sendCaptcha(member, config) {
     .setFooter({ text: 'Les lettres sont insensibles à la casse' });
 
   const channel = member.guild.channels.cache.get(config.captcha.channelId);
+  let messageId = null;
+
   if (channel) {
-    await channel.send({
+    const msg = await channel.send({
       content: `<@${member.id}>`,
       embeds:  [embed],
       files:   [attachment],
-    });
+    }).catch(() => null);
+    messageId = msg?.id || null;
   }
+
+  // Sauvegarder en BDD avec l'ID du message
+  await Captcha.findOneAndUpdate(
+    { guildId: member.guild.id, userId: member.id },
+    { code, attempts: 0, verified: false, expiresAt: expire, messageId, channelId: config.captcha.channelId },
+    { upsert: true }
+  );
+
+  // Programmer le kick automatique si timeout dépassé
+  if (config.captcha.timeout) {
+    setTimeout(async () => {
+      const record = await Captcha.findOne({ guildId: member.guild.id, userId: member.id, verified: false });
+      if (!record) return;
+
+      // Supprimer le message
+      await deleteCaptchaMessage(member.guild, record);
+
+      // Kick le membre
+      const m = await member.guild.members.fetch(member.id).catch(() => null);
+      if (m) {
+        await m.kick('Captcha non réalisé dans le temps imparti').catch(() => {});
+        await logCaptcha(member.guild, member, 'timeout', config);
+      }
+
+      await record.deleteOne();
+    }, config.captcha.timeout || 300000);
+  }
+}
+
+async function deleteCaptchaMessage(guild, record) {
+  if (!record?.channelId || !record?.messageId) return;
+  try {
+    const channel = guild.channels.cache.get(record.channelId);
+    if (!channel) return;
+    const msg = await channel.messages.fetch(record.messageId).catch(() => null);
+    if (msg) await msg.delete().catch(() => {});
+  } catch {}
 }
 
 async function verifyCaptcha(member, inputCode, config) {
@@ -138,9 +172,10 @@ async function verifyCaptcha(member, inputCode, config) {
 
   if (!record)                        return { success: false, reason: 'no_captcha' };
   if (record.expiresAt < new Date()) {
-    await record.deleteOne();
-    await logCaptcha(member.guild, member, 'expired', config);
-    return { success: false, reason: 'expired' };
+    // Succès
+    record.verified = true;
+    await record.save();
+    await deleteCaptchaMessage(member.guild, record);
   }
 
   record.attempts += 1;
@@ -148,6 +183,7 @@ async function verifyCaptcha(member, inputCode, config) {
 
   if (record.code.toUpperCase() !== inputCode.toUpperCase()) {
     if (record.attempts >= max) {
+      await deleteCaptchaMessage(member.guild, record);
       await record.deleteOne();
       await logCaptcha(member.guild, member, 'failed', config);
       if (config.captcha.kickOnFail) await member.kick('Échec du captcha').catch(() => {});
@@ -175,16 +211,18 @@ async function logCaptcha(guild, member, type, config) {
   const logConfig = await GuildConfig.findOne({ guildId: guild.id });
   if (!logConfig?.logs?.captcha && !logConfig?.logs?.global) return;
 
-  const colors  = { success: 0x57F287, failed: 0xFF6B6B, expired: 0xFFA500 };
+  const colors  = { success: 0x57F287, failed: 0xFF6B6B, expired: 0xFFA500, timeout: 0xFF0000 };
   const titles  = {
     success: '✅ Captcha réussi',
     failed:  '❌ Captcha échoué',
     expired: '⏱️ Captcha expiré',
+    timeout: '⏰ Captcha — Temps écoulé',
   };
   const descriptions = {
     success: `<@${member.id}> a réussi la vérification et a accès au serveur.`,
     failed:  `<@${member.id}> a échoué la vérification après ${config.captcha.maxAttempts || 3} tentatives.${config.captcha.kickOnFail ? ' Il a été expulsé.' : ''}`,
     expired: `<@${member.id}> n'a pas répondu au captcha à temps.`,
+    timeout: `<@${member.id}> n'a pas réalisé le captcha dans le temps imparti et a été expulsé.`,
   };
 
   const { EmbedBuilder } = require('discord.js');
