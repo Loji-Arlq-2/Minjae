@@ -148,8 +148,8 @@ const captchaConfig = {
     if (ver)   config.captcha.verifiedRole   = ver.id;
     if (kick !== null) config.captcha.kickOnFail = kick;
     if (tries) config.captcha.maxAttempts   = tries;
-    const timeout = interaction.options.getInteger('timeout');
-    if (timeout) config.captcha.timeout = timeout * 60000;
+    const timeoutMin = interaction.options.getInteger('timeout');
+    if (timeoutMin) config.captcha.timeout = timeoutMin * 60000;
 
     config.markModified('captcha');
     await config.save();

@@ -172,10 +172,9 @@ async function verifyCaptcha(member, inputCode, config) {
 
   if (!record)                        return { success: false, reason: 'no_captcha' };
   if (record.expiresAt < new Date()) {
-    // Succès
-    record.verified = true;
-    await record.save();
     await deleteCaptchaMessage(member.guild, record);
+    await record.deleteOne();
+    return { success: false, reason: 'expired' };
   }
 
   record.attempts += 1;
