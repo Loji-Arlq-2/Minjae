@@ -31,14 +31,6 @@ const SEGMENTS = {
   'X': [[0,0],[3,0],[1,1],[2,1],[1,2],[2,2],[1,3],[2,3],[0,4],[3,4]],
   'Y': [[0,0],[3,0],[1,1],[2,1],[1,2],[2,2],[1,3],[1,4]],
   'Z': [[0,0],[1,0],[2,0],[3,0],[3,1],[2,2],[1,3],[0,4],[1,4],[2,4],[3,4]],
-  '2': [[0,0],[1,0],[2,0],[3,1],[1,2],[2,2],[0,3],[0,4],[1,4],[2,4],[3,4]],
-  '3': [[0,0],[1,0],[2,0],[3,1],[1,2],[2,2],[3,3],[0,4],[1,4],[2,4]],
-  '4': [[0,0],[3,0],[0,1],[3,1],[0,2],[1,2],[2,2],[3,2],[3,3],[3,4]],
-  '5': [[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[3,3],[0,4],[1,4],[2,4]],
-  '6': [[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[0,3],[3,3],[1,4],[2,4]],
-  '7': [[0,0],[1,0],[2,0],[3,0],[3,1],[2,2],[1,3],[1,4]],
-  '8': [[1,0],[2,0],[0,1],[3,1],[1,2],[2,2],[0,3],[3,3],[1,4],[2,4]],
-  '9': [[1,0],[2,0],[0,1],[3,1],[1,2],[2,2],[3,2],[3,3],[1,4],[2,4]],
 };
 
 function drawChar(ctx, char, x, y, size, color) {
@@ -56,27 +48,22 @@ function generateCode(length = 6) {
 }
 
 function generateCaptchaImage(code) {
-  const segSize  = 6;
-  const charW    = 4 * segSize + 10;
-  const padding  = 15;
-  const width    = padding * 2 + code.length * charW;
-  const height   = 5 * segSize + padding * 2;
+  const segSize = 6;
+  const charW   = 4 * segSize + 10;
+  const padding = 15;
+  const width   = padding * 2 + code.length * charW;
+  const height  = 5 * segSize + padding * 2;
 
   const canvas = createCanvas(width, height);
   const ctx    = canvas.getContext('2d');
 
-  // Fond blanc
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Dessiner chaque caractère
   for (let i = 0; i < code.length; i++) {
-    const x = padding + i * charW;
-    const y = padding;
-    drawChar(ctx, code[i], x, y, segSize, '#000000');
+    drawChar(ctx, code[i], padding + i * charW, padding, segSize, '#000000');
   }
 
-  // Lignes de barrage
   for (let i = 0; i < 3; i++) {
     ctx.strokeStyle = 'rgba(0,0,0,0.25)';
     ctx.lineWidth   = 1;
@@ -86,7 +73,6 @@ function generateCaptchaImage(code) {
     ctx.stroke();
   }
 
-  // Bordure
   ctx.strokeStyle = '#AAAAAA';
   ctx.lineWidth   = 1.5;
   ctx.strokeRect(1, 1, width - 2, height - 2);
@@ -94,13 +80,28 @@ function generateCaptchaImage(code) {
   return canvas.toBuffer('image/png');
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SUPPRIMER LE MESSAGE CAPTCHA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+async function deleteCaptchaMessage(guild, record) {
+  if (!record?.channelId || !record?.messageId) return;
+  try {
+    const channel = guild.channels.cache.get(record.channelId);
+    if (!channel) return;
+    const msg = await channel.messages.fetch(record.messageId).catch(() => null);
+    if (msg) await msg.delete().catch(() => {});
+  } catch {}
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ENVOYER LE CAPTCHA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 async function sendCaptcha(member, config) {
   const code   = generateCode();
   const buffer = generateCaptchaImage(code);
   const expire = new Date(Date.now() + (config.captcha.timeout || 300000));
 
   const attachment = new AttachmentBuilder(buffer, { name: 'captcha.png' });
-
   const embed = new EmbedBuilder()
     .setColor(0x5865F2)
     .setTitle('🔐 Vérification humaine')
@@ -129,48 +130,36 @@ async function sendCaptcha(member, config) {
     messageId = msg?.id || null;
   }
 
-  // Sauvegarder en BDD avec l'ID du message
   await Captcha.findOneAndUpdate(
     { guildId: member.guild.id, userId: member.id },
     { code, attempts: 0, verified: false, expiresAt: expire, messageId, channelId: config.captcha.channelId },
     { upsert: true }
   );
 
-  // Programmer le kick automatique si timeout dépassé
-  if (config.captcha.timeout) {
-    setTimeout(async () => {
-      const record = await Captcha.findOne({ guildId: member.guild.id, userId: member.id, verified: false });
-      if (!record) return;
+  // Kick automatique après timeout
+  setTimeout(async () => {
+    const record = await Captcha.findOne({ guildId: member.guild.id, userId: member.id, verified: false });
+    if (!record) return;
 
-      // Supprimer le message
-      await deleteCaptchaMessage(member.guild, record);
+    await deleteCaptchaMessage(member.guild, record);
+    await record.deleteOne();
 
-      // Kick le membre
-      const m = await member.guild.members.fetch(member.id).catch(() => null);
-      if (m) {
-        await m.kick('Captcha non réalisé dans le temps imparti').catch(() => {});
-        await logCaptcha(member.guild, member, 'timeout', config);
-      }
-
-      await record.deleteOne();
-    }, config.captcha.timeout || 300000);
-  }
+    const m = await member.guild.members.fetch(member.id).catch(() => null);
+    if (m) {
+      await m.kick('Captcha non réalisé dans le temps imparti').catch(() => {});
+      await logCaptcha(member.guild, member, 'timeout', config);
+    }
+  }, config.captcha.timeout || 300000);
 }
 
-async function deleteCaptchaMessage(guild, record) {
-  if (!record?.channelId || !record?.messageId) return;
-  try {
-    const channel = guild.channels.cache.get(record.channelId);
-    if (!channel) return;
-    const msg = await channel.messages.fetch(record.messageId).catch(() => null);
-    if (msg) await msg.delete().catch(() => {});
-  } catch {}
-}
-
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// VÉRIFIER LE CAPTCHA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 async function verifyCaptcha(member, inputCode, config) {
   const record = await Captcha.findOne({ guildId: member.guild.id, userId: member.id, verified: false });
+  if (!record) return { success: false, reason: 'no_captcha' };
 
-  if (!record)                        return { success: false, reason: 'no_captcha' };
+  // Expiré
   if (record.expiresAt < new Date()) {
     await deleteCaptchaMessage(member.guild, record);
     await record.deleteOne();
@@ -180,6 +169,7 @@ async function verifyCaptcha(member, inputCode, config) {
   record.attempts += 1;
   const max = config.captcha.maxAttempts || 3;
 
+  // Mauvais code
   if (record.code.toUpperCase() !== inputCode.toUpperCase()) {
     if (record.attempts >= max) {
       await deleteCaptchaMessage(member.guild, record);
@@ -192,26 +182,27 @@ async function verifyCaptcha(member, inputCode, config) {
     return { success: false, reason: 'wrong_code', remaining: max - record.attempts };
   }
 
+  // Succès
+  await deleteCaptchaMessage(member.guild, record);
   record.verified = true;
   await record.save();
 
-  const unverifiedRole = config.captcha.unverifiedRole;
-  const verifiedRole   = config.captcha.verifiedRole;
-
-  if (verifiedRole)   await member.roles.add(verifiedRole).catch(() => {});
-  if (unverifiedRole) await member.roles.remove(unverifiedRole).catch(() => {});
+  if (config.captcha.verifiedRole)   await member.roles.add(config.captcha.verifiedRole).catch(() => {});
+  if (config.captcha.unverifiedRole) await member.roles.remove(config.captcha.unverifiedRole).catch(() => {});
 
   await logCaptcha(member.guild, member, 'success', config);
   return { success: true };
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LOGS CAPTCHA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 async function logCaptcha(guild, member, type, config) {
-  const { GuildConfig } = require('../database/models');
   const logConfig = await GuildConfig.findOne({ guildId: guild.id });
   if (!logConfig?.logs?.captcha && !logConfig?.logs?.global) return;
 
-  const colors  = { success: 0x57F287, failed: 0xFF6B6B, expired: 0xFFA500, timeout: 0xFF0000 };
-  const titles  = {
+  const colors = { success: 0x57F287, failed: 0xFF6B6B, expired: 0xFFA500, timeout: 0xFF0000 };
+  const titles = {
     success: '✅ Captcha réussi',
     failed:  '❌ Captcha échoué',
     expired: '⏱️ Captcha expiré',
@@ -219,31 +210,28 @@ async function logCaptcha(guild, member, type, config) {
   };
   const descriptions = {
     success: `<@${member.id}> a réussi la vérification et a accès au serveur.`,
-    failed:  `<@${member.id}> a échoué la vérification après ${config.captcha.maxAttempts || 3} tentatives.${config.captcha.kickOnFail ? ' Il a été expulsé.' : ''}`,
-    expired: `<@${member.id}> n'a pas répondu au captcha à temps.`,
+    failed:  `<@${member.id}> a échoué après ${config?.captcha?.maxAttempts || 3} tentatives.${config?.captcha?.kickOnFail ? ' Expulsé.' : ''}`,
+    expired: `<@${member.id}> n'a pas répondu à temps.`,
     timeout: `<@${member.id}> n'a pas réalisé le captcha dans le temps imparti et a été expulsé.`,
   };
 
-  const { EmbedBuilder } = require('discord.js');
   const embed = new EmbedBuilder()
     .setColor(colors[type])
     .setTitle(titles[type])
     .setDescription(descriptions[type])
-    .setThumbnail(member.user.displayAvatarURL())
+    .setThumbnail(member.user?.displayAvatarURL() || null)
     .addFields(
-      { name: '👤 Membre', value: `<@${member.id}> (\`${member.user.tag}\`)`, inline: true },
+      { name: '👤 Membre', value: `<@${member.id}> (\`${member.user?.tag || member.id}\`)`, inline: true },
       { name: '🆔 ID',     value: member.id, inline: true },
     )
     .setFooter({ text: `ID: ${member.id}` })
     .setTimestamp();
 
   const sent = new Set();
-
   if (logConfig.logs.captcha) {
     const ch = guild.channels.cache.get(logConfig.logs.captcha);
     if (ch) { await ch.send({ embeds: [embed] }).catch(() => {}); sent.add(logConfig.logs.captcha); }
   }
-
   if (logConfig.logs.global && !sent.has(logConfig.logs.global)) {
     const ch = guild.channels.cache.get(logConfig.logs.global);
     if (ch) await ch.send({ embeds: [embed] }).catch(() => {});
