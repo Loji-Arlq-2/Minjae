@@ -250,4 +250,4 @@ async function logCaptcha(guild, member, type, config) {
   }
 }
 
-module.exports = { sendCaptcha, verifyCaptcha, generateCaptchaImage };
+module.exports = { sendCaptcha, verifyCaptcha, generateCaptchaImage, deleteCaptchaMessage };
