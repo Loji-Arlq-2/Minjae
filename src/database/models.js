@@ -167,6 +167,8 @@ const CaptchaSchema = new mongoose.Schema({
   attempts:  { type: Number, default: 0 },
   verified:  { type: Boolean, default: false },
   expiresAt: { type: Date, required: true },
+  messageId: { type: String, default: null },
+  channelId: { type: String, default: null },
   createdAt: { type: Date, default: Date.now },
 });
 
