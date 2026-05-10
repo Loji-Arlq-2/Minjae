@@ -16,12 +16,6 @@ module.exports = {
       .addChannelOption(o => o.setName('salon').setDescription('Salon où envoyer le message').setRequired(true))
     )
     .addSubcommand(sub => sub
-      .setName('goodbye')
-      .setDescription('Configurer le message d\'au revoir')
-      .addStringOption(o => o.setName('embed').setDescription('Nom de l\'embed à utiliser').setRequired(true))
-      .addChannelOption(o => o.setName('salon').setDescription('Salon où envoyer le message').setRequired(true))
-    )
-    .addSubcommand(sub => sub
       .setName('disable')
       .setDescription('Désactiver les messages de bienvenue ou d\'au revoir')
       .addStringOption(o => o.setName('type').setDescription('Type à désactiver').setRequired(true)
@@ -58,28 +52,6 @@ module.exports = {
       const preview = buildEmbed(embedData, interaction.member);
       await interaction.editReply({
         content: `✅ Message de bienvenue configuré dans <#${salon.id}> avec l\'embed \`${embedName}\` !\n\n👁️ Prévisualisation :`,
-        embeds: [preview],
-      });
-    }
-
-    // ── SETUP AU REVOIR ──
-    if (sub === 'goodbye') {
-      const embedName = interaction.options.getString('embed').toLowerCase().replace(/\s/g, '-');
-      const salon     = interaction.options.getChannel('salon');
-
-      const embedData = await CustomEmbed.findOne({ guildId: interaction.guildId, name: embedName });
-      if (!embedData) return interaction.editReply({ content: `❌ Aucun embed avec le nom \`${embedName}\` trouvé. Crée-en un avec \`/embed create\`.` });
-
-      if (!config.goodbye) config.goodbye = {};
-      config.goodbye.enabled   = true;
-      config.goodbye.channelId = salon.id;
-      config.goodbye.embedName = embedName;
-      config.markModified('goodbye');
-      await config.save();
-
-      const preview = buildEmbed(embedData, interaction.member);
-      await interaction.editReply({
-        content: `✅ Message d\'au revoir configuré dans <#${salon.id}> avec l\'embed \`${embedName}\` !\n\n👁️ Prévisualisation :`,
         embeds: [preview],
       });
     }
