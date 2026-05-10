@@ -469,10 +469,19 @@ async function deleteCaptchaMessage(guild, record) {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 async function sendCaptcha(member, config) {
   const code   = generateCode();
-  const buffer = generateCaptchaImage(code);
   const expire = new Date(Date.now() + (config.captcha.timeout || 300000));
 
+  // Sauvegarder en BDD EN PREMIER
+  await Captcha.findOneAndUpdate(
+    { guildId: member.guild.id, userId: member.id },
+    { code, attempts: 0, verified: false, expiresAt: expire, messageId: null, channelId: config.captcha.channelId },
+    { upsert: true }
+  );
+
+  // Générer l'image ensuite
+  const buffer     = generateCaptchaImage(code);
   const attachment = new AttachmentBuilder(buffer, { name: 'captcha.png' });
+
   const embed = new EmbedBuilder()
     .setColor(0x5865F2)
     .setTitle('🔐 Vérification humaine')
@@ -492,7 +501,6 @@ async function sendCaptcha(member, config) {
     .setFooter({ text: 'Les lettres sont insensibles à la casse' });
 
   const channel = member.guild.channels.cache.get(config.captcha.channelId);
-  let messageId = null;
 
   if (channel) {
     const msg = await channel.send({
@@ -500,14 +508,15 @@ async function sendCaptcha(member, config) {
       embeds:  [embed],
       files:   [attachment],
     }).catch(() => null);
-    messageId = msg?.id || null;
-  }
 
-  await Captcha.findOneAndUpdate(
-    { guildId: member.guild.id, userId: member.id },
-    { code, attempts: 0, verified: false, expiresAt: expire, messageId, channelId: config.captcha.channelId },
-    { upsert: true }
-  );
+    // Mettre à jour le messageId après envoi
+    if (msg) {
+      await Captcha.findOneAndUpdate(
+        { guildId: member.guild.id, userId: member.id },
+        { messageId: msg.id }
+      );
+    }
+  }
 
   // Kick automatique après timeout
   setTimeout(async () => {
