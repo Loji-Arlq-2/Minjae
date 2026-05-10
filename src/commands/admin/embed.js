@@ -31,6 +31,16 @@ module.exports = {
       .setName('preview')
       .setDescription('Prévisualiser un embed')
       .addStringOption(o => o.setName('nom').setDescription('Nom de l\'embed').setRequired(true))
+    )
+    .addSubcommand(sub => sub
+      .setName('show')
+      .setDescription('Afficher la prévisualisation d\'un embed')
+      .addStringOption(o => o.setName('nom').setDescription('Nom de l\'embed').setRequired(true))
+    )
+    .addSubcommand(sub => sub
+      .setName('edit')
+      .setDescription('Modifier un embed existant')
+      .addStringOption(o => o.setName('nom').setDescription('Nom de l\'embed à modifier').setRequired(true))
     ),
 
   async execute(interaction) {
@@ -113,6 +123,55 @@ module.exports = {
 
       const previewEmbed = buildEmbed(embedData, interaction.member);
       await interaction.editReply({ content: `👁️ Prévisualisation de **\`${nom}\`** :`, embeds: [previewEmbed] });
+    }
+
+    // ── SHOW ──
+    if (sub === 'show') {
+      await interaction.deferReply({ ephemeral: true });
+
+      const nom       = interaction.options.getString('nom').toLowerCase().replace(/\s/g, '-');
+      const embedData = await CustomEmbed.findOne({ guildId: interaction.guildId, name: nom });
+
+      if (!embedData) return interaction.editReply({ content: `❌ Aucun embed avec le nom \`${nom}\` trouvé.` });
+
+      const preview = buildEmbed(embedData, interaction.member);
+      await interaction.editReply({
+        content: `👁️ Prévisualisation de **\`${nom}\`** :`,
+        embeds:  [preview],
+      });
+    }
+
+    // ── EDIT ──
+    if (sub === 'edit') {
+      await interaction.deferReply({ ephemeral: true });
+
+      const nom       = interaction.options.getString('nom').toLowerCase().replace(/\s/g, '-');
+      const embedData = await CustomEmbed.findOne({ guildId: interaction.guildId, name: nom });
+
+      if (!embedData) return interaction.editReply({ content: `❌ Aucun embed avec le nom \`${nom}\` trouvé.` });
+
+      const preview = buildEmbed(embedData, interaction.member);
+
+      const { StringSelectMenuBuilder, ActionRowBuilder } = require('discord.js');
+      const selectMenu = new StringSelectMenuBuilder()
+        .setCustomId(`embed:edit:${nom}`)
+        .setPlaceholder('Que souhaitez-vous modifier ?')
+        .addOptions([
+          { label: '✏️ Nom',         value: 'name',        description: 'Changer le nom de l\'embed' },
+          { label: '📌 Titre',       value: 'title',       description: 'Changer le titre' },
+          { label: '📝 Description', value: 'description', description: 'Changer la description' },
+          { label: '🖼️ Image/GIF',   value: 'image',       description: 'Changer l\'image ou le GIF' },
+          { label: '📋 Footer',      value: 'footer',      description: 'Changer le footer' },
+          { label: '🎨 Couleur',     value: 'color',       description: 'Changer la couleur' },
+        ]);
+
+      const row = new ActionRowBuilder().addComponents(selectMenu);
+
+      await interaction.editReply({
+        content: `✏️ Modification de **\`${nom}\`** — Prévisualisation actuelle :`,
+        embeds:  [preview],
+        components: [row],
+      });
     }
   },
 };

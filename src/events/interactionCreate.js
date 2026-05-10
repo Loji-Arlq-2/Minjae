@@ -8,6 +8,7 @@ const { openTicket, closeTicket, buildControlRow } = require('../utils/tickets')
 const { verifyCaptcha } = require('../utils/captcha');
 const { showAntiSpamPanel } = require('../commands/admin/settings');
 const { loadAllCommands, sendHelpPage } = require('../commands/admin/help');
+const { CustomEmbed } = require('../database/models');
 
 module.exports = {
   name: 'interactionCreate',
@@ -115,6 +116,36 @@ module.exports = {
           ]);
         return interaction.reply({ components: [new ActionRowBuilder().addComponents(select)], ephemeral: true });
       }
+    }
+
+    // ── Select Menu Embed Edit ──
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith('embed:edit:')) {
+      const embedName = interaction.customId.split(':')[2];
+      const field     = interaction.values[0];
+
+      const labels = {
+        name:        '✏️ Nouveau nom',
+        title:       '📌 Nouveau titre',
+        description: '📝 Nouvelle description',
+        image:       '🖼️ Nouvelle URL image/GIF',
+        footer:      '📋 Nouveau footer',
+        color:       '🎨 Nouvelle couleur hex (ex: #FF0000)',
+      };
+
+      const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+      const modal = new ModalBuilder()
+        .setCustomId(`embed:editmodal:${embedName}:${field}`)
+        .setTitle(`Modifier — ${labels[field]}`)
+        .addComponents(new ActionRowBuilder().addComponents(
+          new TextInputBuilder()
+            .setCustomId('value')
+            .setLabel(labels[field])
+            .setStyle(field === 'description' ? TextInputStyle.Paragraph : TextInputStyle.Short)
+            .setRequired(field !== 'title' && field !== 'footer' && field !== 'image')
+            .setMaxLength(field === 'description' ? 2000 : 256)
+        ));
+
+      return interaction.showModal(modal);
     }
 
     // ── Boutons Help ──
@@ -288,6 +319,39 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
         await closeTicket({ channel: interaction.channel, ticket, closer: interaction.user, reason, guild: interaction.guild, config });
         return interaction.editReply({ content: '✅ Ticket fermé.' });
+      }
+
+      // ── Modal Embed Edit ──
+      if (interaction.customId.startsWith('embed:editmodal:')) {
+        const [, , embedName, field] = interaction.customId.split(':');
+        const value = interaction.fields.getTextInputValue('value');
+
+        await interaction.deferReply({ ephemeral: true });
+
+        const embedData = await CustomEmbed.findOne({ guildId: interaction.guildId, name: embedName });
+        if (!embedData) return interaction.editReply({ content: `❌ Embed introuvable.` });
+
+        // Mettre à jour le champ
+        if (field === 'name') {
+          const newName = value.toLowerCase().replace(/\s/g, '-');
+          const existing = await CustomEmbed.findOne({ guildId: interaction.guildId, name: newName });
+          if (existing) return interaction.editReply({ content: `❌ Un embed avec le nom \`${newName}\` existe déjà.` });
+          embedData.name = newName;
+        } else if (field === 'title')       { embedData.title       = value || null; }
+        else if (field === 'description')   { embedData.description = value; }
+        else if (field === 'image')         { embedData.image       = value || null; }
+        else if (field === 'footer')        { embedData.footer      = value || null; }
+        else if (field === 'color')         { embedData.color       = value || '#5865F2'; }
+
+        await embedData.save();
+
+        const { buildEmbed } = require('../commands/admin/embed');
+        const preview = buildEmbed(embedData, interaction.member);
+
+        await interaction.editReply({
+          content: `✅ Embed **\`${embedData.name}\`** mis à jour ! Nouvelle prévisualisation :`,
+          embeds:  [preview],
+        });
       }
     }
   },
