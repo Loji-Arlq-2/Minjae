@@ -417,6 +417,11 @@ function drawChar(ctx, char, x, y, pixSize, color) {
   }
 }
 
+function generateCode(length = 6) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
 function generateCaptchaImage(code) {
   const pixSize = 3;
   const charW   = 10 * (pixSize + 1) + 8;
