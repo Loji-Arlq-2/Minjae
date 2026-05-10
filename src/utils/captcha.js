@@ -3,34 +3,60 @@ const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const { Captcha, GuildConfig } = require('../database/models');
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// SEGMENTS pour affichage style LCD
+// POLICE PIXEL REDESSINÉE
+// Grille 3x5 (col 0-2, row 0-4)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const SEGMENTS = {
-  'A': [[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[3,2],[0,3],[3,3],[0,4],[3,4]],
-  'B': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[0,3],[3,3],[0,4],[1,4],[2,4]],
-  'C': [[1,0],[2,0],[3,0],[0,1],[0,2],[0,3],[1,4],[2,4],[3,4]],
-  'D': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[3,2],[0,3],[3,3],[0,4],[1,4],[2,4]],
-  'E': [[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[0,3],[0,4],[1,4],[2,4],[3,4]],
-  'F': [[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[0,3],[0,4]],
-  'G': [[1,0],[2,0],[3,0],[0,1],[0,2],[2,2],[3,2],[0,3],[3,3],[1,4],[2,4],[3,4]],
-  'H': [[0,0],[3,0],[0,1],[3,1],[0,2],[1,2],[2,2],[3,2],[0,3],[3,3],[0,4],[3,4]],
+  // A : toit pointu, jambes écartées
+  'A': [[1,0],[0,1],[2,1],[0,2],[1,2],[2,2],[0,3],[2,3],[0,4],[2,4]],
+  // B : côté gauche droit, deux bosses à droite
+  'B': [[0,0],[1,0],[0,1],[2,1],[0,2],[1,2],[0,3],[2,3],[0,4],[1,4]],
+  // C : ouvert à droite
+  'C': [[1,0],[2,0],[0,1],[0,2],[0,3],[1,4],[2,4]],
+  // D : côté gauche droit, courbe à droite
+  'D': [[0,0],[1,0],[0,1],[2,1],[0,2],[2,2],[0,3],[2,3],[0,4],[1,4]],
+  // E : trois barres horizontales
+  'E': [[0,0],[1,0],[2,0],[0,1],[0,2],[1,2],[0,3],[0,4],[1,4],[2,4]],
+  // F : comme E sans barre du bas
+  'F': [[0,0],[1,0],[2,0],[0,1],[0,2],[1,2],[0,3],[0,4]],
+  // G : C avec crochet intérieur
+  'G': [[1,0],[2,0],[0,1],[0,2],[1,2],[2,2],[0,3],[2,3],[1,4],[2,4]],
+  // H : deux colonnes reliées au milieu
+  'H': [[0,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2],[0,3],[2,3],[0,4],[2,4]],
+  // I : colonne centrale
   'I': [[0,0],[1,0],[2,0],[1,1],[1,2],[1,3],[0,4],[1,4],[2,4]],
-  'J': [[1,0],[2,0],[3,0],[2,1],[2,2],[0,3],[2,3],[0,4],[1,4],[2,4]],
-  'K': [[0,0],[3,0],[0,1],[2,1],[0,2],[1,2],[0,3],[2,3],[0,4],[3,4]],
-  'L': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4]],
-  'M': [[0,0],[1,0],[2,0],[3,0],[0,1],[2,1],[0,2],[2,2],[0,3],[3,3],[0,4],[3,4]],
-  'N': [[0,0],[3,0],[0,1],[1,1],[3,1],[0,2],[2,2],[3,2],[0,3],[3,3],[0,4],[3,4]],
-  'P': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[0,3],[0,4]],
-  'Q': [[1,0],[2,0],[0,1],[3,1],[0,2],[3,2],[0,3],[2,3],[3,3],[1,4],[2,4],[3,4]],
-  'R': [[0,0],[1,0],[2,0],[0,1],[3,1],[0,2],[1,2],[2,2],[0,3],[2,3],[0,4],[3,4]],
-  'S': [[1,0],[2,0],[3,0],[0,1],[0,2],[1,2],[2,2],[3,3],[0,4],[1,4],[2,4]],
-  'T': [[0,0],[1,0],[2,0],[3,0],[1,1],[1,2],[1,3],[1,4]],
-  'U': [[0,0],[3,0],[0,1],[3,1],[0,2],[3,2],[0,3],[3,3],[1,4],[2,4]],
-  'V': [[0,0],[3,0],[0,1],[3,1],[0,2],[3,2],[1,3],[2,3],[1,4],[2,4]],
-  'W': [[0,0],[3,0],[0,1],[3,1],[0,2],[2,2],[3,2],[0,3],[1,3],[3,3],[0,4],[3,4]],
-  'X': [[0,0],[3,0],[1,1],[2,1],[1,2],[2,2],[1,3],[2,3],[0,4],[3,4]],
-  'Y': [[0,0],[3,0],[1,1],[2,1],[1,2],[2,2],[1,3],[1,4]],
-  'Z': [[0,0],[1,0],[2,0],[3,0],[3,1],[2,2],[1,3],[0,4],[1,4],[2,4],[3,4]],
+  // J : crochet en bas à gauche
+  'J': [[1,0],[2,0],[2,1],[2,2],[0,3],[2,3],[1,4]],
+  // K : jambe gauche + deux diagonales
+  'K': [[0,0],[2,0],[0,1],[1,1],[0,2],[0,3],[1,3],[0,4],[2,4]],
+  // L : jambe gauche + pied
+  'L': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4]],
+  // M : V inversé au sommet
+  'M': [[0,0],[2,0],[0,1],[1,1],[2,1],[0,2],[2,2],[0,3],[2,3],[0,4],[2,4]],
+  // N : diagonale de gauche à droite
+  'N': [[0,0],[2,0],[0,1],[1,1],[2,1],[0,2],[2,2],[0,3],[2,3],[0,4],[2,4]],
+  // P : boucle en haut, jambe en bas
+  'P': [[0,0],[1,0],[0,1],[2,1],[0,2],[1,2],[0,3],[0,4]],
+  // Q : O avec queue en bas à droite
+  'Q': [[1,0],[0,1],[2,1],[0,2],[2,2],[0,3],[1,3],[2,3],[1,4],[2,4]],
+  // R : P avec jambe diagonale
+  'R': [[0,0],[1,0],[0,1],[2,1],[0,2],[1,2],[0,3],[2,3],[0,4],[2,4]],
+  // S : serpent
+  'S': [[1,0],[2,0],[0,1],[0,2],[1,2],[2,3],[0,4],[1,4]],
+  // T : barre du haut + colonne centrale
+  'T': [[0,0],[1,0],[2,0],[1,1],[1,2],[1,3],[1,4]],
+  // U : deux colonnes + pied arrondi
+  'U': [[0,0],[2,0],[0,1],[2,1],[0,2],[2,2],[0,3],[2,3],[1,4]],
+  // V : deux jambes qui convergent
+  'V': [[0,0],[2,0],[0,1],[2,1],[0,2],[2,2],[1,3],[1,4]],
+  // W : M inversé
+  'W': [[0,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2],[0,3],[2,3],[0,4],[2,4]],
+  // X : deux diagonales
+  'X': [[0,0],[2,0],[1,1],[1,2],[1,3],[0,4],[2,4]],
+  // Y : V en haut + tige en bas
+  'Y': [[0,0],[2,0],[1,1],[1,2],[1,3],[1,4]],
+  // Z : barre haut + diagonale + barre bas
+  'Z': [[0,0],[1,0],[2,0],[2,1],[1,2],[0,3],[0,4],[1,4],[2,4]],
 };
 
 function drawChar(ctx, char, x, y, size, color) {
@@ -38,43 +64,49 @@ function drawChar(ctx, char, x, y, size, color) {
   if (!segs) return;
   ctx.fillStyle = color;
   for (const [col, row] of segs) {
-    ctx.fillRect(x + col * size, y + row * size, size - 1, size - 1);
+    ctx.fillRect(x + col * (size + 1), y + row * (size + 2), size, size);
   }
 }
 
 function generateCode(length = 6) {
+  // Exclure les lettres trop similaires
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 }
 
 function generateCaptchaImage(code) {
-  const segSize = 6;
-  const charW   = 4 * segSize + 10;
-  const padding = 15;
+  const pixSize = 5;   // taille d'un pixel
+  const charW   = 3 * (pixSize + 1) + 12; // largeur d'un caractère
+  const charH   = 4 * (pixSize + 2) + pixSize; // hauteur d'un caractère
+  const padding = 14;
   const width   = padding * 2 + code.length * charW;
-  const height  = 5 * segSize + padding * 2;
+  const height  = charH + padding * 2;
 
   const canvas = createCanvas(width, height);
   const ctx    = canvas.getContext('2d');
 
+  // Fond blanc
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
+  // Dessiner chaque caractère
   for (let i = 0; i < code.length; i++) {
-    drawChar(ctx, code[i], padding + i * charW, padding, segSize, '#000000');
+    drawChar(ctx, code[i], padding + i * charW, padding, pixSize, '#111111');
   }
 
-  for (let i = 0; i < 3; i++) {
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+  // 2 lignes de barrage légères
+  for (let i = 0; i < 2; i++) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
     ctx.lineWidth   = 1;
     ctx.beginPath();
-    ctx.moveTo(0, padding + Math.random() * (height - padding * 2));
-    ctx.lineTo(width, padding + Math.random() * (height - padding * 2));
+    ctx.moveTo(0, padding + Math.random() * charH);
+    ctx.lineTo(width, padding + Math.random() * charH);
     ctx.stroke();
   }
 
-  ctx.strokeStyle = '#AAAAAA';
-  ctx.lineWidth   = 1.5;
+  // Bordure
+  ctx.strokeStyle = '#CCCCCC';
+  ctx.lineWidth   = 1;
   ctx.strokeRect(1, 1, width - 2, height - 2);
 
   return canvas.toBuffer('image/png');
@@ -140,10 +172,8 @@ async function sendCaptcha(member, config) {
   setTimeout(async () => {
     const record = await Captcha.findOne({ guildId: member.guild.id, userId: member.id, verified: false });
     if (!record) return;
-
     await deleteCaptchaMessage(member.guild, record);
     await record.deleteOne();
-
     const m = await member.guild.members.fetch(member.id).catch(() => null);
     if (m) {
       await m.kick('Captcha non réalisé dans le temps imparti').catch(() => {});
@@ -159,7 +189,6 @@ async function verifyCaptcha(member, inputCode, config) {
   const record = await Captcha.findOne({ guildId: member.guild.id, userId: member.id, verified: false });
   if (!record) return { success: false, reason: 'no_captcha' };
 
-  // Expiré
   if (record.expiresAt < new Date()) {
     await deleteCaptchaMessage(member.guild, record);
     await record.deleteOne();
@@ -169,7 +198,6 @@ async function verifyCaptcha(member, inputCode, config) {
   record.attempts += 1;
   const max = config.captcha.maxAttempts || 3;
 
-  // Mauvais code
   if (record.code.toUpperCase() !== inputCode.toUpperCase()) {
     if (record.attempts >= max) {
       await deleteCaptchaMessage(member.guild, record);
