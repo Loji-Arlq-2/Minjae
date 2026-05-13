@@ -2,26 +2,15 @@ const { logMemberJoin } = require('../utils/logging');
 const { sendCaptcha } = require('../utils/captcha');
 const { GuildConfig, CustomEmbed } = require('../database/models');
 const { buildEmbed } = require('../commands/admin/embed');
-
 module.exports = {
   name: 'guildMemberAdd',
   async execute(member) {
-    console.log(`👤 Nouveau membre : ${member.user.tag}`);
     await logMemberJoin(member);
-
     const config = await GuildConfig.findOne({ guildId: member.guild.id });
-    console.log(`⚙️ Config captcha :`, config?.captcha);
-
     if (config?.captcha?.enabled) {
-      console.log(`🔐 Captcha activé, envoi en cours...`);
-      if (config.captcha.unverifiedRole) {
-        await member.roles.add(config.captcha.unverifiedRole).catch(e => console.log('Erreur rôle:', e.message));
-      }
-      await sendCaptcha(member, config).catch(e => console.log('Erreur sendCaptcha:', e.message));
-      console.log(`✅ sendCaptcha terminé`);
+      if (config.captcha.unverifiedRole) await member.roles.add(config.captcha.unverifiedRole).catch(() => {});
+      await sendCaptcha(member, config);
     }
-
-    console.log(`⚙️ Config welcome :`, config?.welcome);
     if (config?.welcome?.enabled && config.welcome.channelId) {
       const ch = member.guild.channels.cache.get(config.welcome.channelId);
       if (ch) {

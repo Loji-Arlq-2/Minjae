@@ -191,11 +191,81 @@ const CustomEmbedSchema = new mongoose.Schema({
   createdAt:   { type: Date, default: Date.now },
 });
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : ÉCONOMIE SERVEUR
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const EconomyConfigSchema = new mongoose.Schema({
+  guildId:      { type: String, required: true, unique: true },
+  currencyName: { type: String, default: 'coins' },
+  currencyEmoji:{ type: String, default: '🪙' },
+  work: {
+    minAmount:  { type: Number, default: 50 },
+    maxAmount:  { type: Number, default: 200 },
+    cooldown:   { type: Number, default: 3600000 }, // 1h en ms
+  },
+  rob: {
+    enabled:       { type: Boolean, default: true },
+    successChance: { type: Number, default: 40 },   // % de réussite
+    lossMultiplier:{ type: Number, default: 2 },    // x2 si pris
+    workCooldown:  { type: Number, default: 3600000 }, // cooldown /work si pris
+  },
+  daily: {
+    amount:   { type: Number, default: 500 },
+    cooldown: { type: Number, default: 86400000 }, // 24h
+  },
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : SOLDE UTILISATEUR
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const WalletSchema = new mongoose.Schema({
+  guildId:      { type: String, required: true },
+  userId:       { type: String, required: true },
+  balance:      { type: Number, default: 0 },
+  lastWork:     { type: Date, default: null },
+  lastDaily:    { type: Date, default: null },
+  lastRob:      { type: Date, default: null },
+  robCooldown:  { type: Date, default: null }, // cooldown /work si pris en flag
+  totalEarned:  { type: Number, default: 0 },
+  totalSpent:   { type: Number, default: 0 },
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : ARTICLES DE LA BOUTIQUE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const ShopItemSchema = new mongoose.Schema({
+  guildId:     { type: String, required: true },
+  name:        { type: String, required: true },
+  description: { type: String, default: 'Aucune description' },
+  price:       { type: Number, required: true },
+  emoji:       { type: String, default: '📦' },
+  stock:       { type: Number, default: -1 }, // -1 = illimité
+  roleReward:  { type: String, default: null }, // rôle attribué à l'achat
+  createdAt:   { type: Date, default: Date.now },
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : INVENTAIRE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const InventorySchema = new mongoose.Schema({
+  guildId:  { type: String, required: true },
+  userId:   { type: String, required: true },
+  itemId:   { type: mongoose.Schema.Types.ObjectId, ref: 'ShopItem' },
+  itemName: { type: String, required: true },
+  itemEmoji:{ type: String, default: '📦' },
+  quantity: { type: Number, default: 1 },
+  boughtAt: { type: Date, default: Date.now },
+});
+
 const Infraction    = mongoose.model('Infraction', InfractionSchema);
 const GuildConfig   = mongoose.model('GuildConfig', GuildConfigSchema);
 const Ticket        = mongoose.model('Ticket', TicketSchema);
 const Captcha       = mongoose.model('Captcha', CaptchaSchema);
 const TicketCounter = mongoose.model('TicketCounter', TicketCounterSchema);
 const CustomEmbed   = mongoose.model('CustomEmbed', CustomEmbedSchema);
+const EconomyConfig = mongoose.model('EconomyConfig', EconomyConfigSchema);
+const Wallet        = mongoose.model('Wallet', WalletSchema);
+const ShopItem      = mongoose.model('ShopItem', ShopItemSchema);
+const Inventory     = mongoose.model('Inventory', InventorySchema);
 
-module.exports = { Infraction, GuildConfig, Ticket, Captcha, TicketCounter, CustomEmbed };
+module.exports = { Infraction, GuildConfig, Ticket, Captcha, TicketCounter, CustomEmbed, EconomyConfig, Wallet, ShopItem, Inventory };
