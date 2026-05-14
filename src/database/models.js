@@ -32,6 +32,7 @@ const GuildConfigSchema = new mongoose.Schema({
     voice:        String,
     tickets:      String,
     captcha:      String,
+    boost:        String,
   },
   moderation: {
     modRole:    String,
@@ -132,7 +133,12 @@ const GuildConfigSchema = new mongoose.Schema({
     dmMessage: String,
     roles:     [String],
   },
-goodbye: {
+  goodbye: {
+    enabled:   { type: Boolean, default: false },
+    channelId: String,
+    embedName: String,
+  },
+  boost: {
     enabled:   { type: Boolean, default: false },
     channelId: String,
     embedName: String,
