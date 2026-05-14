@@ -16,7 +16,6 @@ module.exports = {
     .addSubcommand(sub => sub
       .setName('setup')
       .setDescription('Configurer le système de niveaux')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addBooleanOption(o => o.setName('activer').setDescription('Activer/désactiver').setRequired(true))
       .addChannelOption(o => o.setName('salon').setDescription('Salon d\'annonce des level up'))
       .addIntegerOption(o => o.setName('xp_court').setDescription('XP par message court (<200 caractères)').setMinValue(1))
@@ -32,39 +31,33 @@ module.exports = {
     .addSubcommand(sub => sub
       .setName('role')
       .setDescription('Attribuer un rôle à un niveau')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addIntegerOption(o => o.setName('niveau').setDescription('Niveau requis').setRequired(true).setMinValue(1))
       .addRoleOption(o => o.setName('role').setDescription('Rôle à attribuer').setRequired(true))
     )
     .addSubcommand(sub => sub
       .setName('role-remove')
       .setDescription('Supprimer un rôle d\'un niveau')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addIntegerOption(o => o.setName('niveau').setDescription('Niveau').setRequired(true).setMinValue(1))
     )
     .addSubcommand(sub => sub
       .setName('roles-list')
       .setDescription('Voir tous les rôles configurés par niveau')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     )
     .addSubcommand(sub => sub
       .setName('add')
       .setDescription('Ajouter des niveaux à un membre')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addUserOption(o => o.setName('membre').setDescription('Membre').setRequired(true))
       .addIntegerOption(o => o.setName('niveaux').setDescription('Nombre de niveaux à ajouter').setRequired(true).setMinValue(1))
     )
     .addSubcommand(sub => sub
       .setName('remove')
       .setDescription('Retirer des niveaux à un membre')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addUserOption(o => o.setName('membre').setDescription('Membre').setRequired(true))
       .addIntegerOption(o => o.setName('niveaux').setDescription('Nombre de niveaux à retirer').setRequired(true).setMinValue(1))
     )
     .addSubcommand(sub => sub
       .setName('reset')
       .setDescription('Réinitialiser le niveau d\'un membre')
-      .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .addUserOption(o => o.setName('membre').setDescription('Membre').setRequired(true))
     ),
 
@@ -103,6 +96,9 @@ module.exports = {
 
     // ── SETUP ──
     if (sub === 'setup') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       const activer  = interaction.options.getBoolean('activer');
@@ -139,6 +135,9 @@ module.exports = {
 
     // ── ROLE ──
     if (sub === 'role') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       const level  = interaction.options.getInteger('niveau');
@@ -160,6 +159,9 @@ module.exports = {
 
     // ── ROLE REMOVE ──
     if (sub === 'role-remove') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       const level = interaction.options.getInteger('niveau');
@@ -172,6 +174,9 @@ module.exports = {
 
     // ── ROLES LIST ──
     if (sub === 'roles-list') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       if (!config.roles.length) return interaction.editReply({ content: 'ℹ️ Aucun rôle configuré.' });
@@ -189,6 +194,9 @@ module.exports = {
 
     // ── ADD ──
     if (sub === 'add') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       const user    = interaction.options.getUser('membre');
@@ -207,6 +215,9 @@ module.exports = {
 
     // ── REMOVE ──
     if (sub === 'remove') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       const user    = interaction.options.getUser('membre');
@@ -226,6 +237,9 @@ module.exports = {
 
     // ── RESET ──
     if (sub === 'reset') {
+      if (!interaction.member.permissions.has('Administrator')) {
+        return interaction.reply({ content: '❌ Tu n\'as pas la permission d\'utiliser cette commande.', ephemeral: true });
+      }
       await interaction.deferReply({ ephemeral: true });
 
       const user = interaction.options.getUser('membre');
