@@ -187,14 +187,19 @@ module.exports = { name: 'stickerCreate', async execute(sticker) { await logStic
   'stickerDelete.js': `const { logStickerDelete } = require('../utils/logging');
 module.exports = { name: 'stickerDelete', async execute(sticker) { await logStickerDelete(sticker); } };`,
 
-  'messageCreate.js': `const { GuildConfig } = require('../database/models');
+  'messageCreate.js': `const { GuildConfig, LevelConfig } = require('../database/models');
 const { verifyCaptcha } = require('../utils/captcha');
 const { checkAutoMod } = require('../utils/automod');
+const { getConfig, addXp } = require('../utils/levels');
+
 module.exports = {
   name: 'messageCreate',
   async execute(message, client) {
     if (message.author.bot || !message.guild) return;
+
     const config = await GuildConfig.findOne({ guildId: message.guild.id });
+
+    // ── Captcha vérification ──
     if (config?.captcha?.enabled && config.captcha.channelId === message.channel.id) {
       const result = await verifyCaptcha(message.member, message.content, config);
       await message.delete().catch(() => {});
@@ -205,7 +210,33 @@ module.exports = {
       if (reply) message.channel.send({ content: reply }).then(m => setTimeout(() => m.delete().catch(() => {}), 6000));
       return;
     }
+
+    // ── Anti-spam ──
     await checkAutoMod(message);
+
+    // ── Système de niveaux ──
+    const levelConfig = await getConfig(message.guild.id);
+    if (levelConfig?.enabled) {
+      if (levelConfig.ignoredChannels?.includes(message.channel.id)) return;
+
+      const now      = Date.now();
+      const { UserLevel } = require('../database/models');
+      const userLevel = await UserLevel.findOne({ guildId: message.guild.id, userId: message.author.id });
+
+      // Vérifier le cooldown
+      if (userLevel?.lastXpAt && (now - userLevel.lastXpAt.getTime()) < levelConfig.cooldown) return;
+
+      // Calculer l'XP gagné
+      const xpGain = message.content.length > 200 ? levelConfig.xpPerLongMsg : levelConfig.xpPerShortMsg;
+
+      // Mettre à jour lastXpAt
+      if (userLevel) {
+        userLevel.lastXpAt = new Date();
+        await userLevel.save();
+      }
+
+      await addXp(message.guild, message.member, xpGain, levelConfig);
+    }
   },
 };`,
 };

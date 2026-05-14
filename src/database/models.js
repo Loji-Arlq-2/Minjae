@@ -263,6 +263,38 @@ const InventorySchema = new mongoose.Schema({
   boughtAt: { type: Date, default: Date.now },
 });
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : CONFIG NIVEAUX
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const LevelConfigSchema = new mongoose.Schema({
+  guildId:        { type: String, required: true, unique: true },
+  enabled:        { type: Boolean, default: false },
+  channelId:      { type: String, default: null },
+  xpPerShortMsg:  { type: Number, default: 10 },
+  xpPerLongMsg:   { type: Number, default: 25 },
+  cooldown:       { type: Number, default: 60000 }, // 1 min
+  curve:          { type: String, enum: ['exponential', 'linear', 'stable'], default: 'exponential' },
+  ignoredChannels:{ type: [String], default: [] },
+  roles: [
+    {
+      level:  { type: Number, required: true },
+      roleId: { type: String, required: true },
+    }
+  ],
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODÈLE : XP UTILISATEUR
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const UserLevelSchema = new mongoose.Schema({
+  guildId:   { type: String, required: true },
+  userId:    { type: String, required: true },
+  xp:        { type: Number, default: 0 },
+  level:     { type: Number, default: 0 },
+  totalXp:   { type: Number, default: 0 },
+  lastXpAt:  { type: Date, default: null },
+});
+
 const Infraction    = mongoose.model('Infraction', InfractionSchema);
 const GuildConfig   = mongoose.model('GuildConfig', GuildConfigSchema);
 const Ticket        = mongoose.model('Ticket', TicketSchema);
@@ -273,5 +305,7 @@ const EconomyConfig = mongoose.model('EconomyConfig', EconomyConfigSchema);
 const Wallet        = mongoose.model('Wallet', WalletSchema);
 const ShopItem      = mongoose.model('ShopItem', ShopItemSchema);
 const Inventory     = mongoose.model('Inventory', InventorySchema);
+const LevelConfig   = mongoose.model('LevelConfig', LevelConfigSchema);
+const UserLevel     = mongoose.model('UserLevel', UserLevelSchema);
 
-module.exports = { Infraction, GuildConfig, Ticket, Captcha, TicketCounter, CustomEmbed, EconomyConfig, Wallet, ShopItem, Inventory };
+module.exports = { Infraction, GuildConfig, Ticket, Captcha, TicketCounter, CustomEmbed, EconomyConfig, Wallet, ShopItem, Inventory, LevelConfig, UserLevel };
