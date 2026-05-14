@@ -25,10 +25,6 @@ module.exports = {
           { name: 'Les deux',  value: 'both' },
         )
       )
-    )
-    .addSubcommand(sub => sub
-      .setName('disable')
-      .setDescription('Désactiver le message de bienvenue')
     ),
 
   async execute(interaction) {
