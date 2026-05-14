@@ -54,13 +54,6 @@ module.exports = {
         content: `✅ Message de bienvenue configuré dans <#${salon.id}> avec l\'embed \`${embedName}\` !\n\n👁️ Prévisualisation :`,
         embeds: [preview],
       });
-
-      if (sub === 'disable') {
-      config.welcome.enabled = false;
-      config.markModified('welcome');
-      await config.save();
-      await interaction.editReply({ content: '✅ Message de bienvenue désactivé.' });
-      }
     }
 
     // ── DISABLE ──
